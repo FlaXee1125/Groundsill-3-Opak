@@ -1,0 +1,2456 @@
+{
+ "meta": {
+  "proyek": "Groundsill GS3 – Kali Opak, Oyo (B55)",
+  "revisi": "R4",
+  "tanggal": "2026-12-07",
+  "koordinat": "x = s (searah aliran, 0 = as mercu), y = elevasi − 24,00, z = n (+ kanan aliran)",
+  "hidrolika": {
+   "MAB": "+29,69",
+   "q": "9,79 m³/s/m",
+   "Fr1": "2,68",
+   "y2": "3,68 m",
+   "TW": "+27,68",
+   "Lj": "23,4 m < 26,0 m"
+  },
+  "origin_utm": {
+   "E": 429835.44499999995,
+   "N": 9120511.965,
+   "U": [
+    -0.9917517940442968,
+    -0.12817323827507335
+   ],
+   "V": [
+    -0.12817323827507335,
+    0.9917517940442968
+   ]
+  }
+ },
+ "komponen": [
+  {
+   "id": "mercu",
+   "nama": "Mercu / Tubuh Groundsill (Main Dam)",
+   "grup": "Struktur utama",
+   "ringkas": "Ambang beton utama yang menahan dasar sungai. Mercu datar +26,26 sepanjang 55 m, dengan 4 undakan hilir dan tirai (cutoff) hulu.",
+   "spek": [
+    [
+     "Panjang mercu (lebar alur)",
+     "55,00 m (n −27,50 … +27,50)"
+    ],
+    [
+     "Lebar mercu datar",
+     "7,00 m (s −3,50 … +3,50)"
+    ],
+    [
+     "Pembulatan muka hulu",
+     "R 0,80 m"
+    ],
+    [
+     "Elevasi mercu (top)",
+     "+26,26"
+    ],
+    [
+     "Elevasi dasar tubuh",
+     "+21,26"
+    ],
+    [
+     "Tinggi tubuh",
+     "5,00 m"
+    ],
+    [
+     "Undakan hilir",
+     "4 × 0,565 m, lebar 0,75 m (hanya bagian 55 m, sayap tanpa undakan)"
+    ],
+    [
+     "Muka hilir",
+     "s +3,50 → +6,50, turun ke lantai lindung +24,00"
+    ],
+    [
+     "Tirai / cutoff hulu",
+     "t 0,40 m, s −4,30 … −3,90, dasar +17,50, panjang 73,00 m"
+    ],
+    [
+     "Ekstensi samping",
+     "n ±27,50 … ±36,50, beton penuh di bawah pelat sayap (sampai +29,86)"
+    ],
+    [
+     "Material",
+     "Beton fc' 25 MPa (K-300)"
+    ]
+   ],
+   "dims": [
+    {
+     "a": [
+      0.0,
+      -27.5,
+      26.26
+     ],
+     "b": [
+      0.0,
+      27.5,
+      26.26
+     ],
+     "t": "panjang mercu 55,00",
+     "off": [
+      0,
+      1.6,
+      0
+     ]
+    },
+    {
+     "a": [
+      -3.5,
+      27.5,
+      26.26
+     ],
+     "b": [
+      3.5,
+      27.5,
+      26.26
+     ],
+     "t": "lebar mercu 7,00",
+     "off": [
+      0,
+      0.9,
+      0
+     ]
+    },
+    {
+     "a": [
+      -4.3,
+      27.5,
+      21.26
+     ],
+     "b": [
+      6.5,
+      27.5,
+      21.26
+     ],
+     "t": "lebar dasar 10,80",
+     "off": [
+      0,
+      -0.9,
+      0
+     ]
+    },
+    {
+     "a": [
+      -4.3,
+      27.5,
+      21.26
+     ],
+     "b": [
+      -4.3,
+      27.5,
+      26.26
+     ],
+     "t": "tinggi 5,00",
+     "off": [
+      -1.6,
+      0,
+      0
+     ]
+    },
+    {
+     "a": [
+      3.5,
+      27.5,
+      26.26
+     ],
+     "b": [
+      6.5,
+      27.5,
+      26.26
+     ],
+     "t": "undakan 3,00",
+     "off": [
+      0,
+      0.9,
+      0
+     ]
+    },
+    {
+     "a": [
+      6.5,
+      27.5,
+      24.0
+     ],
+     "b": [
+      6.5,
+      27.5,
+      26.26
+     ],
+     "t": "2,26",
+     "off": [
+      1.4,
+      0,
+      0
+     ]
+    },
+    {
+     "a": [
+      -4.1,
+      36.5,
+      21.26
+     ],
+     "b": [
+      -4.1,
+      36.5,
+      17.5
+     ],
+     "t": "cutoff 3,76",
+     "off": [
+      -1.4,
+      0,
+      0
+     ]
+    },
+    {
+     "a": [
+      -4.3,
+      -36.5,
+      17.5
+     ],
+     "b": [
+      -4.3,
+      36.5,
+      17.5
+     ],
+     "t": "cutoff 73,00",
+     "off": [
+      0,
+      -0.9,
+      0
+     ]
+    },
+    {
+     "a": [
+      6.5,
+      27.5,
+      21.26
+     ],
+     "b": [
+      6.5,
+      36.5,
+      21.26
+     ],
+     "t": "ekstensi 9,00",
+     "off": [
+      0,
+      -0.9,
+      0
+     ]
+    }
+   ],
+   "labels": [
+    {
+     "p": [
+      0.0,
+      0.0,
+      26.26
+     ],
+     "t": "▽ +26,26 mercu"
+    },
+    {
+     "p": [
+      0.0,
+      0.0,
+      21.26
+     ],
+     "t": "▽ +21,26 dasar main dam"
+    },
+    {
+     "p": [
+      6.5,
+      0.0,
+      24.0
+     ],
+     "t": "▽ +24,00"
+    },
+    {
+     "p": [
+      5.0,
+      20.0,
+      25.13
+     ],
+     "t": "4 undakan × 0,565 / 0,75"
+    },
+    {
+     "p": [
+      -4.3,
+      10.0,
+      25.5
+     ],
+     "t": "R 0,80"
+    },
+    {
+     "p": [
+      -3.9,
+      -20.0,
+      17.5
+     ],
+     "t": "▽ +17,50 · t 0,40"
+    },
+    {
+     "p": [
+      0.0,
+      -10.0,
+      23.5
+     ],
+     "t": "beton fc′ 25 MPa"
+    }
+   ],
+   "volume": {
+    "beton": 4051.1
+   },
+   "bbox": [
+    [
+     -4.3,
+     -6.5,
+     -43.307342475375414
+    ],
+    [
+     6.5,
+     7.600000000000001,
+     43.307342475375414
+    ]
+   ]
+  },
+  {
+   "id": "sayap",
+   "nama": "Sayap Mercu & Peralihan Masuk",
+   "grup": "Struktur utama",
+   "ringkas": "Pelat beton miring tebal 1,50 m. Di mercu lereng 1 : 1,685 naik ke +31,60 menyatu dengan DPT; ke hulu melengkung (busur R 13 m) sepanjang lantai hulu lalu masuk ke tanah.",
+   "spek": [
+    [
+     "Kemiringan sayap di mercu",
+     "1 : 1,685 (≈ 30,7°)"
+    ],
+    [
+     "Kaki sayap",
+     "n ±27,50 pada +26,26 (mercu) / +24,26 … +24,52 (lantai hulu)"
+    ],
+    [
+     "Puncak",
+     "+31,60 (n ±36,50 di mercu)"
+    ],
+    [
+     "Tebal pelat",
+     "1,50 m tegak lurus lereng"
+    ],
+    [
+     "Peralihan masuk",
+     "s −17,30 … −4,30 (13,00 m), garis puncak busur R 13,00 m"
+    ],
+    [
+     "Kemiringan peralihan",
+     "1 : 1,685 (s −4,30) → 1 : 1,96 (s −10,80) → 1 : 3,58 (s −17,30)"
+    ],
+    [
+     "Perpanjangan tertimbun",
+     "2,00 m ke hulu (s −19,30), tertutup tanah"
+    ],
+    [
+     "Drainase",
+     "PVC Ø75 @2,00 m + filter kerikil 0,30 m"
+    ],
+    [
+     "Acuan",
+     "KP-02 4.2.5 & 4.2.10 (ujung dilengkungkan ke tebing)"
+    ],
+    [
+     "Material",
+     "Beton fc' 25 MPa"
+    ]
+   ],
+   "dims": [
+    {
+     "a": [
+      0.0,
+      27.5,
+      26.26
+     ],
+     "b": [
+      0.0,
+      36.5,
+      26.26
+     ],
+     "t": "9,00",
+     "off": [
+      0,
+      -0.9,
+      0
+     ]
+    },
+    {
+     "a": [
+      0.0,
+      36.5,
+      26.26
+     ],
+     "b": [
+      0.0,
+      36.5,
+      31.6
+     ],
+     "t": "5,34",
+     "off": [
+      0,
+      0,
+      1.6
+     ]
+    },
+    {
+     "a": [
+      0.0,
+      32.0,
+      28.931
+     ],
+     "b": [
+      0.0,
+      32.766,
+      27.641
+     ],
+     "t": "t 1,50",
+     "off": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "a": [
+      -17.3,
+      27.5,
+      24.52
+     ],
+     "b": [
+      -4.3,
+      27.5,
+      24.26
+     ],
+     "t": "peralihan 13,00",
+     "off": [
+      0,
+      -1.2,
+      0
+     ]
+    },
+    {
+     "a": [
+      -19.3,
+      27.5,
+      24.52
+     ],
+     "b": [
+      -17.3,
+      27.5,
+      24.52
+     ],
+     "t": "2,00 tertimbun",
+     "off": [
+      0,
+      -1.2,
+      0
+     ]
+    },
+    {
+     "a": [
+      -17.3,
+      27.5,
+      24.52
+     ],
+     "b": [
+      -17.3,
+      52.87,
+      24.52
+     ],
+     "t": "25,37",
+     "off": [
+      0,
+      -0.6,
+      0
+     ]
+    }
+   ],
+   "labels": [
+    {
+     "p": [
+      0.0,
+      31.5,
+      28.6
+     ],
+     "t": "lereng 1 : 1,685"
+    },
+    {
+     "p": [
+      -10.8,
+      34.0,
+      27.8
+     ],
+     "t": "1 : 1,96"
+    },
+    {
+     "p": [
+      -16.6,
+      42.0,
+      27.6
+     ],
+     "t": "1 : 3,58"
+    },
+    {
+     "p": [
+      0.0,
+      36.5,
+      31.6
+     ],
+     "t": "▽ +31,60"
+    },
+    {
+     "p": [
+      -11.5,
+      45.6,
+      31.6
+     ],
+     "t": "busur R 13,00"
+    },
+    {
+     "p": [
+      0.0,
+      27.5,
+      26.26
+     ],
+     "t": "▽ +26,26 kaki"
+    },
+    {
+     "p": [
+      -17.3,
+      27.5,
+      24.52
+     ],
+     "t": "▽ +24,52"
+    },
+    {
+     "p": [
+      -19.0,
+      45.0,
+      30.5
+     ],
+     "t": "drainase Ø75 @2,00 + filter 0,30"
+    }
+   ],
+   "volume": {
+    "beton": 1323.2
+   },
+   "bbox": [
+    [
+     -19.3,
+     -1.4787642778476737,
+     -58.38992937087387
+    ],
+    [
+     6.49,
+     7.600000000000001,
+     58.38992937087387
+    ]
+   ]
+  },
+  {
+   "id": "kaki",
+   "nama": "Kaki (Fondasi) Peralihan Masuk",
+   "grup": "Fondasi",
+   "ringkas": "Balok kaki beton di ujung bawah pelat peralihan sepanjang lantai hulu, menahan dorongan pelat miring ke arah sungai.",
+   "spek": [
+    [
+     "Ukuran",
+     "3,00 m (lebar) × 2,50 m (dalam di bawah lantai)"
+    ],
+    [
+     "Gigi geser",
+     "0,60 × 1,00 m di sisi sungai"
+    ],
+    [
+     "Letak",
+     "s −19,30 … −4,30, n ±27,50 … ±30,50"
+    ],
+    [
+     "Dasar",
+     "+21,76 … +22,02 (2,50 m di bawah lantai hulu)"
+    ],
+    [
+     "SF geser s −4,30",
+     "2,01 normal / 1,45 surut cepat (syarat 1,5 / 1,3)"
+    ],
+    [
+     "SF geser s −10,80",
+     "2,47 / 1,56"
+    ],
+    [
+     "Material",
+     "Beton fc' 25 MPa, monolit dengan pelat"
+    ]
+   ],
+   "dims": [
+    {
+     "a": [
+      -10.8,
+      27.5,
+      21.9
+     ],
+     "b": [
+      -10.8,
+      30.5,
+      21.9
+     ],
+     "t": "lebar 3,00",
+     "off": [
+      0,
+      -0.7,
+      0
+     ]
+    },
+    {
+     "a": [
+      -10.8,
+      30.5,
+      24.4
+     ],
+     "b": [
+      -10.8,
+      30.5,
+      21.9
+     ],
+     "t": "dalam 2,50",
+     "off": [
+      0,
+      0,
+      1.0
+     ]
+    },
+    {
+     "a": [
+      -10.8,
+      27.5,
+      21.9
+     ],
+     "b": [
+      -10.8,
+      28.1,
+      21.9
+     ],
+     "t": "0,60",
+     "off": [
+      0,
+      -1.6,
+      0
+     ]
+    },
+    {
+     "a": [
+      -10.8,
+      27.5,
+      21.9
+     ],
+     "b": [
+      -10.8,
+      27.5,
+      20.9
+     ],
+     "t": "gigi 1,00",
+     "off": [
+      0,
+      0,
+      -0.8
+     ]
+    },
+    {
+     "a": [
+      -19.3,
+      30.5,
+      22.0
+     ],
+     "b": [
+      -4.3,
+      30.5,
+      21.76
+     ],
+     "t": "panjang 15,00",
+     "off": [
+      0,
+      0,
+      1.6
+     ]
+    }
+   ],
+   "labels": [
+    {
+     "p": [
+      -4.3,
+      29.0,
+      21.76
+     ],
+     "t": "▽ +21,76"
+    },
+    {
+     "p": [
+      -19.3,
+      29.0,
+      22.02
+     ],
+     "t": "▽ +22,02"
+    },
+    {
+     "p": [
+      -12.0,
+      28.0,
+      20.9
+     ],
+     "t": "gigi geser 0,60 × 1,00"
+    }
+   ],
+   "volume": {
+    "beton": 156.1
+   },
+   "bbox": [
+    [
+     -19.3,
+     -3.2349999999999994,
+     -30.5
+    ],
+    [
+     -4.3,
+     1.2743951258319548,
+     30.5
+    ]
+   ]
+  },
+  {
+   "id": "koperan_hulu",
+   "nama": "Koperan Ujung Sayap Hulu",
+   "grup": "Fondasi",
+   "ringkas": "Dinding tegak di ujung hulu peralihan (tertimbun) yang masuk ke tanah dan ke tebing, agar gerusan di hulu tidak merembet ke bawah/belakang struktur.",
+   "spek": [
+    [
+     "Tebal",
+     "0,80 m (s −19,30 … −18,50)"
+    ],
+    [
+     "Dasar",
+     "+21,00 (± 3,5 m di bawah lantai hulu)"
+    ],
+    [
+     "Masuk ke tebing",
+     "3,00 m di belakang pelat (sampai n ≈ ±58,4)"
+    ],
+    [
+     "Puncak",
+     "mengikuti pelat, bagian tebing +29,00 (tertimbun)"
+    ],
+    [
+     "Material",
+     "Beton fc' 25 MPa"
+    ]
+   ],
+   "dims": [
+    {
+     "a": [
+      -19.3,
+      27.5,
+      21.0
+     ],
+     "b": [
+      -18.5,
+      27.5,
+      21.0
+     ],
+     "t": "t 0,80",
+     "off": [
+      0,
+      -1.0,
+      0
+     ]
+    },
+    {
+     "a": [
+      -18.9,
+      27.5,
+      21.0
+     ],
+     "b": [
+      -18.9,
+      58.39,
+      21.0
+     ],
+     "t": "30,89",
+     "off": [
+      0,
+      -0.8,
+      0
+     ]
+    },
+    {
+     "a": [
+      -18.9,
+      58.39,
+      21.0
+     ],
+     "b": [
+      -18.9,
+      58.39,
+      29.0
+     ],
+     "t": "8,00",
+     "off": [
+      0,
+      0,
+      1.2
+     ]
+    },
+    {
+     "a": [
+      -18.9,
+      55.39,
+      29.0
+     ],
+     "b": [
+      -18.9,
+      58.39,
+      29.0
+     ],
+     "t": "masuk tebing 3,00",
+     "off": [
+      0,
+      0.8,
+      0
+     ]
+    }
+   ],
+   "labels": [
+    {
+     "p": [
+      -18.9,
+      27.5,
+      21.0
+     ],
+     "t": "▽ +21,00 dasar"
+    },
+    {
+     "p": [
+      -18.9,
+      55.4,
+      31.6
+     ],
+     "t": "▽ +31,60"
+    },
+    {
+     "p": [
+      -18.9,
+      58.4,
+      29.0
+     ],
+     "t": "▽ +29,00"
+    }
+   ],
+   "volume": {
+    "beton": 370.5
+   },
+   "bbox": [
+    [
+     -19.3,
+     -3.0,
+     -59.36
+    ],
+    [
+     -18.5,
+     7.600000000000001,
+     58.389929370873865
+    ]
+   ]
+  },
+  {
+   "id": "lantai_hulu",
+   "nama": "Lantai Beton Hulu",
+   "grup": "Lantai",
+   "ringkas": "Lantai beton di hulu mercu untuk memperpanjang jalur rembesan dan melindungi dasar dari gerusan.",
+   "spek": [
+    [
+     "Panjang",
+     "13,00 m (s −17,30 … −4,30)"
+    ],
+    [
+     "Lebar",
+     "55,00 m"
+    ],
+    [
+     "Tebal",
+     "0,60 m (satu kesatuan)"
+    ],
+    [
+     "Elevasi muka",
+     "+24,52 (hulu) → +24,26 (hilir), i ≈ 2 %"
+    ],
+    [
+     "Koperan ujung (usulan)",
+     "0,60 × 1,50, dasar +22,40"
+    ],
+    [
+     "Material",
+     "Beton fc' 25 MPa"
+    ]
+   ],
+   "dims": [
+    {
+     "a": [
+      -17.3,
+      27.5,
+      24.52
+     ],
+     "b": [
+      -4.3,
+      27.5,
+      24.26
+     ],
+     "t": "panjang 13,00",
+     "off": [
+      0,
+      1.0,
+      0
+     ]
+    },
+    {
+     "a": [
+      -10.8,
+      -27.5,
+      24.4
+     ],
+     "b": [
+      -10.8,
+      27.5,
+      24.4
+     ],
+     "t": "lebar 55,00",
+     "off": [
+      0,
+      1.0,
+      0
+     ]
+    },
+    {
+     "a": [
+      -4.3,
+      27.5,
+      24.26
+     ],
+     "b": [
+      -4.3,
+      27.5,
+      23.66
+     ],
+     "t": "t 0,60",
+     "off": [
+      -1.2,
+      0,
+      0
+     ]
+    }
+   ],
+   "labels": [
+    {
+     "p": [
+      -17.3,
+      0.0,
+      24.52
+     ],
+     "t": "▽ +24,52"
+    },
+    {
+     "p": [
+      -4.3,
+      0.0,
+      24.26
+     ],
+     "t": "▽ +24,26"
+    },
+    {
+     "p": [
+      -10.8,
+      10.0,
+      24.4
+     ],
+     "t": "i ≈ 2 %"
+    }
+   ],
+   "volume": {
+    "beton": 428.3
+   },
+   "bbox": [
+    [
+     -17.29,
+     -0.3398000000000003,
+     -27.5
+    ],
+    [
+     -4.31,
+     0.5198,
+     27.5
+    ]
+   ]
+  },
+  {
+   "id": "proteksi_hulu",
+   "nama": "Proteksi Batu Hulu + Filter",
+   "grup": "Proteksi dasar",
+   "ringkas": "Lapisan batu (riprap) di atas filter kerikil, menahan gerusan dasar di depan lantai hulu.",
+   "spek": [
+    [
+     "Panjang",
+     "20,00 m (s −37,30 … −17,30)"
+    ],
+    [
+     "Lebar",
+     "55,00 m"
+    ],
+    [
+     "Tebal batu",
+     "1,20 m"
+    ],
+    [
+     "Filter",
+     "kerikil 0,30 m"
+    ],
+    [
+     "Elevasi muka",
+     "+24,26 → +24,52"
+    ],
+    [
+     "Material",
+     "Batu belah Ø ≥ 0,40 m, filter gradasi"
+    ]
+   ],
+   "dims": [
+    {
+     "a": [
+      -37.3,
+      27.5,
+      24.26
+     ],
+     "b": [
+      -17.3,
+      27.5,
+      24.52
+     ],
+     "t": "panjang 20,00",
+     "off": [
+      0,
+      1.2,
+      0
+     ]
+    },
+    {
+     "a": [
+      -27.3,
+      -27.5,
+      24.4
+     ],
+     "b": [
+      -27.3,
+      27.5,
+      24.4
+     ],
+     "t": "lebar 55,00",
+     "off": [
+      0,
+      1.2,
+      0
+     ]
+    },
+    {
+     "a": [
+      -37.3,
+      27.5,
+      24.26
+     ],
+     "b": [
+      -37.3,
+      27.5,
+      23.06
+     ],
+     "t": "batu 1,20",
+     "off": [
+      -1.2,
+      0,
+      0
+     ]
+    },
+    {
+     "a": [
+      -37.3,
+      27.5,
+      23.06
+     ],
+     "b": [
+      -37.3,
+      27.5,
+      22.76
+     ],
+     "t": "filter 0,30",
+     "off": [
+      -2.6,
+      0,
+      0
+     ]
+    },
+    {
+     "a": [
+      -17.3,
+      27.5,
+      23.92
+     ],
+     "b": [
+      -17.3,
+      27.5,
+      22.4
+     ],
+     "t": "koperan 1,50",
+     "off": [
+      1.4,
+      0,
+      0
+     ]
+    }
+   ],
+   "labels": [
+    {
+     "p": [
+      -37.3,
+      0.0,
+      24.26
+     ],
+     "t": "▽ +24,26"
+    },
+    {
+     "p": [
+      -17.3,
+      0.0,
+      24.52
+     ],
+     "t": "▽ +24,52"
+    },
+    {
+     "p": [
+      -17.0,
+      -10.0,
+      22.4
+     ],
+     "t": "▽ +22,40"
+    }
+   ],
+   "volume": {
+    "batu": 1320.0,
+    "kerikil": 330.0,
+    "beton": 50.0
+   },
+   "bbox": [
+    [
+     -37.3,
+     -1.6000000000000014,
+     -27.5
+    ],
+    [
+     -16.7,
+     0.5199999999999996,
+     27.5
+    ]
+   ]
+  },
+  {
+   "id": "lantai_lindung",
+   "nama": "Lantai Lindung (Kolam Olak)",
+   "grup": "Lantai",
+   "ringkas": "Lantai beton satu kesatuan tebal 1,50 m tempat loncatan air. Berbentuk trapesium: 73 m di kaki mercu menyempit ke 55 m di subdam.",
+   "spek": [
+    [
+     "Panjang",
+     "26,00 m (s +6,50 … +32,50)"
+    ],
+    [
+     "Lebar",
+     "73,00 m (s +6,50) → 55,00 m (s +32,50)"
+    ],
+    [
+     "Tebal",
+     "1,50 m (tetap)"
+    ],
+    [
+     "Elevasi muka",
+     "+24,00"
+    ],
+    [
+     "Elevasi dasar",
+     "+22,50"
+    ],
+    [
+     "Lubang drainase (usulan)",
+     "PVC Ø75 di zona hilir lantai"
+    ],
+    [
+     "Hidrolika",
+     "q 9,79 m³/s/m · Fr₁ 2,68 · y₂ 3,68 m · L loncatan 23,4 m < 26,0 m"
+    ],
+    [
+     "Material",
+     "Beton fc' 25 MPa"
+    ]
+   ],
+   "dims": [
+    {
+     "a": [
+      6.5,
+      36.5,
+      24.0
+     ],
+     "b": [
+      32.5,
+      27.5,
+      24.0
+     ],
+     "t": "panjang 26,00",
+     "off": [
+      0,
+      1.0,
+      0
+     ]
+    },
+    {
+     "a": [
+      6.5,
+      -36.5,
+      24.0
+     ],
+     "b": [
+      6.5,
+      36.5,
+      24.0
+     ],
+     "t": "lebar 73,00",
+     "off": [
+      0,
+      1.4,
+      0
+     ]
+    },
+    {
+     "a": [
+      32.5,
+      -27.5,
+      24.0
+     ],
+     "b": [
+      32.5,
+      27.5,
+      24.0
+     ],
+     "t": "lebar 55,00",
+     "off": [
+      0,
+      1.4,
+      0
+     ]
+    },
+    {
+     "a": [
+      32.5,
+      27.5,
+      24.0
+     ],
+     "b": [
+      32.5,
+      27.5,
+      22.5
+     ],
+     "t": "t 1,50",
+     "off": [
+      1.2,
+      0,
+      0
+     ]
+    }
+   ],
+   "labels": [
+    {
+     "p": [
+      20.0,
+      0.0,
+      24.0
+     ],
+     "t": "▽ +24,00"
+    },
+    {
+     "p": [
+      20.0,
+      -10.0,
+      22.5
+     ],
+     "t": "▽ +22,50 dasar"
+    },
+    {
+     "p": [
+      19.5,
+      31.0,
+      24.0
+     ],
+     "t": "menyempit ≈ 19° / sisi"
+    },
+    {
+     "p": [
+      25.0,
+      -20.0,
+      24.0
+     ],
+     "t": "satu pelat, tanpa sambungan"
+    }
+   ],
+   "volume": {
+    "beton": 2494.1
+   },
+   "bbox": [
+    [
+     -4.303999999999999,
+     -1.8500000000000014,
+     -36.496538461538464
+    ],
+    [
+     32.504,
+     0.07499999999999929,
+     36.496538461538464
+    ]
+   ]
+  },
+  {
+   "id": "subdam",
+   "nama": "Subdam (Ambang Hilir)",
+   "grup": "Struktur utama",
+   "ringkas": "Ambang kedua di ujung kolam olak yang menjaga muka air hilir agar loncatan air tetap di dalam kolam.",
+   "spek": [
+    [
+     "Panjang (lebar alur)",
+     "55,00 m"
+    ],
+    [
+     "Lebar dasar",
+     "8,68 m (s +32,50 … +41,18)"
+    ],
+    [
+     "Lebar mercu",
+     "7,00 m (s +33,30 … +40,30)"
+    ],
+    [
+     "Elevasi mercu",
+     "+25,00"
+    ],
+    [
+     "Elevasi dasar",
+     "+20,76"
+    ],
+    [
+     "Tinggi",
+     "4,24 m"
+    ],
+    [
+     "Material",
+     "Beton fc' 25 MPa"
+    ]
+   ],
+   "dims": [
+    {
+     "a": [
+      36.8,
+      -27.5,
+      25.0
+     ],
+     "b": [
+      36.8,
+      27.5,
+      25.0
+     ],
+     "t": "panjang 55,00",
+     "off": [
+      0,
+      1.4,
+      0
+     ]
+    },
+    {
+     "a": [
+      32.5,
+      27.5,
+      20.76
+     ],
+     "b": [
+      41.18,
+      27.5,
+      20.76
+     ],
+     "t": "lebar dasar 8,68",
+     "off": [
+      0,
+      -0.9,
+      0
+     ]
+    },
+    {
+     "a": [
+      33.3,
+      27.5,
+      25.0
+     ],
+     "b": [
+      40.3,
+      27.5,
+      25.0
+     ],
+     "t": "mercu 7,00",
+     "off": [
+      0,
+      0.9,
+      0
+     ]
+    },
+    {
+     "a": [
+      41.18,
+      27.5,
+      20.76
+     ],
+     "b": [
+      41.18,
+      27.5,
+      25.0
+     ],
+     "t": "tinggi 4,24",
+     "off": [
+      1.4,
+      0,
+      0
+     ]
+    }
+   ],
+   "labels": [
+    {
+     "p": [
+      36.8,
+      0.0,
+      25.0
+     ],
+     "t": "▽ +25,00 mercu subdam"
+    },
+    {
+     "p": [
+      36.8,
+      0.0,
+      20.76
+     ],
+     "t": "▽ +20,76 dasar subdam"
+    }
+   ],
+   "volume": {
+    "beton": 1992.3
+   },
+   "bbox": [
+    [
+     32.5,
+     -3.2399999999999984,
+     -27.5
+    ],
+    [
+     41.18,
+     1.0,
+     27.5
+    ]
+   ]
+  },
+  {
+   "id": "proteksi_hilir",
+   "nama": "Proteksi Batu Hilir + Filter",
+   "grup": "Proteksi dasar",
+   "ringkas": "Lapisan batu tebal di hilir subdam untuk meredam sisa energi dan mencegah gerusan; diperlebar di sudut ujung lengkung DPT.",
+   "spek": [
+    [
+     "Panjang",
+     "20,00 m (s +41,18 … +61,18)"
+    ],
+    [
+     "Lebar",
+     "55,00 m (sampai ±35,1 m di sudut lengkung)"
+    ],
+    [
+     "Tebal batu",
+     "2,50 m"
+    ],
+    [
+     "Filter",
+     "kerikil 0,30 m"
+    ],
+    [
+     "Elevasi muka",
+     "+24,00"
+    ],
+    [
+     "Koperan ujung (usulan)",
+     "3,00 × 1,50, dasar +19,70"
+    ],
+    [
+     "Material",
+     "Batu belah Ø ≥ 0,60 m, filter gradasi"
+    ]
+   ],
+   "dims": [
+    {
+     "a": [
+      41.18,
+      27.5,
+      24.0
+     ],
+     "b": [
+      61.18,
+      27.5,
+      24.0
+     ],
+     "t": "panjang 20,00",
+     "off": [
+      0,
+      1.0,
+      0
+     ]
+    },
+    {
+     "a": [
+      51.0,
+      -27.5,
+      24.0
+     ],
+     "b": [
+      51.0,
+      27.5,
+      24.0
+     ],
+     "t": "lebar 55,00",
+     "off": [
+      0,
+      1.0,
+      0
+     ]
+    },
+    {
+     "a": [
+      61.18,
+      -35.1,
+      24.0
+     ],
+     "b": [
+      61.18,
+      35.1,
+      24.0
+     ],
+     "t": "ujung 70,20",
+     "off": [
+      0,
+      1.0,
+      0
+     ]
+    },
+    {
+     "a": [
+      45.0,
+      27.5,
+      24.0
+     ],
+     "b": [
+      45.0,
+      27.5,
+      21.5
+     ],
+     "t": "batu 2,50",
+     "off": [
+      0,
+      0,
+      1.2
+     ]
+    },
+    {
+     "a": [
+      45.0,
+      27.5,
+      21.5
+     ],
+     "b": [
+      45.0,
+      27.5,
+      21.2
+     ],
+     "t": "filter 0,30",
+     "off": [
+      0,
+      0,
+      2.6
+     ]
+    },
+    {
+     "a": [
+      58.18,
+      27.5,
+      21.2
+     ],
+     "b": [
+      58.18,
+      27.5,
+      19.7
+     ],
+     "t": "koperan 1,50",
+     "off": [
+      -1.0,
+      0,
+      0
+     ]
+    },
+    {
+     "a": [
+      58.18,
+      27.5,
+      19.7
+     ],
+     "b": [
+      61.18,
+      27.5,
+      19.7
+     ],
+     "t": "3,00",
+     "off": [
+      0,
+      -0.8,
+      0
+     ]
+    }
+   ],
+   "labels": [
+    {
+     "p": [
+      51.0,
+      0.0,
+      24.0
+     ],
+     "t": "▽ +24,00"
+    },
+    {
+     "p": [
+      59.7,
+      -10.0,
+      19.7
+     ],
+     "t": "▽ +19,70"
+    }
+   ],
+   "volume": {
+    "batu": 2819.7,
+    "kerikil": 330.0,
+    "beton": 247.5
+   },
+   "bbox": [
+    [
+     41.18,
+     -4.300000000000001,
+     -35.1101250195374
+    ],
+    [
+     61.18,
+     0.0,
+     35.1101250195374
+    ]
+   ]
+  },
+  {
+   "id": "dpt",
+   "nama": "DPT – Dinding Penahan Tanah Tegak",
+   "grup": "Struktur utama",
+   "ringkas": "Dinding kantilever beton setinggi sampai +31,60. Menyempit dari n ±36,50 (kaki mercu) ke ±27,50 di subdam, lalu lurus sampai s +53,18.",
+   "spek": [
+    [
+     "Elevasi puncak",
+     "+31,60"
+    ],
+    [
+     "Muka dinding",
+     "n ±36,50 (s +6,50) → ±27,50 (s +32,50) → lurus s/d s +53,18"
+    ],
+    [
+     "Sudut penyempitan",
+     "≈ 19° per sisi di kolam olak"
+    ],
+    [
+     "Stem (batang)",
+     "0,40 m (atas) – 1,00 m (bawah)"
+    ],
+    [
+     "Telapak",
+     "t 0,80 m + kunci geser 0,60 × 1,00"
+    ],
+    [
+     "Zona 1 lantai lindung",
+     "dasar +21,50, tumit 7,60 m, tinggi 10,10 m"
+    ],
+    [
+     "Zona 2 subdam",
+     "dasar +20,76, tumit 8,10 m, tinggi 10,84 m"
+    ],
+    [
+     "Zona 3 proteksi hilir",
+     "dasar +20,20, tumit 8,60 m, tinggi 11,40 m"
+    ],
+    [
+     "SF guling / geser (normal)",
+     "5,92 / 2,20 · 6,73 / 2,12 · 4,67 / 2,10"
+    ],
+    [
+     "q maks",
+     "262 – 358 kPa (perlu konfirmasi daya dukung)"
+    ],
+    [
+     "Drainase",
+     "kerikil di belakang stem + PVC Ø75"
+    ],
+    [
+     "Material",
+     "Beton bertulang fc' 25 MPa"
+    ]
+   ],
+   "dims": [
+    {
+     "a": [
+      20.0,
+      33.2,
+      21.5
+     ],
+     "b": [
+      20.0,
+      33.2,
+      31.6
+     ],
+     "t": "H 10,10",
+     "off": [
+      0,
+      0,
+      -1.6
+     ]
+    },
+    {
+     "a": [
+      36.8,
+      27.5,
+      20.76
+     ],
+     "b": [
+      36.8,
+      27.5,
+      31.6
+     ],
+     "t": "H 10,84",
+     "off": [
+      0,
+      0,
+      -1.6
+     ]
+    },
+    {
+     "a": [
+      50.0,
+      27.5,
+      20.2
+     ],
+     "b": [
+      50.0,
+      27.5,
+      31.6
+     ],
+     "t": "H 11,40",
+     "off": [
+      0,
+      0,
+      -1.6
+     ]
+    },
+    {
+     "a": [
+      20.0,
+      33.2,
+      21.5
+     ],
+     "b": [
+      20.0,
+      41.8,
+      21.5
+     ],
+     "t": "telapak 8,60",
+     "off": [
+      0,
+      -1.0,
+      0
+     ]
+    },
+    {
+     "a": [
+      36.8,
+      27.5,
+      20.76
+     ],
+     "b": [
+      36.8,
+      36.6,
+      20.76
+     ],
+     "t": "telapak 9,10",
+     "off": [
+      0,
+      -1.0,
+      0
+     ]
+    },
+    {
+     "a": [
+      50.0,
+      27.5,
+      20.2
+     ],
+     "b": [
+      50.0,
+      37.1,
+      20.2
+     ],
+     "t": "telapak 9,60",
+     "off": [
+      0,
+      -1.0,
+      0
+     ]
+    },
+    {
+     "a": [
+      20.0,
+      33.2,
+      31.6
+     ],
+     "b": [
+      20.0,
+      33.6,
+      31.6
+     ],
+     "t": "0,40",
+     "off": [
+      0,
+      0.8,
+      0
+     ]
+    },
+    {
+     "a": [
+      50.0,
+      27.5,
+      21.0
+     ],
+     "b": [
+      50.0,
+      28.5,
+      21.0
+     ],
+     "t": "1,00",
+     "off": [
+      0,
+      0.6,
+      0
+     ]
+    },
+    {
+     "a": [
+      6.5,
+      36.5,
+      31.6
+     ],
+     "b": [
+      32.5,
+      27.5,
+      31.6
+     ],
+     "t": "menyempit 26,00",
+     "off": [
+      0,
+      1.4,
+      0
+     ]
+    },
+    {
+     "a": [
+      32.5,
+      27.5,
+      31.6
+     ],
+     "b": [
+      53.18,
+      27.5,
+      31.6
+     ],
+     "t": "lurus 20,68",
+     "off": [
+      0,
+      1.4,
+      0
+     ]
+    }
+   ],
+   "labels": [
+    {
+     "p": [
+      6.5,
+      36.5,
+      31.6
+     ],
+     "t": "▽ +31,60"
+    },
+    {
+     "p": [
+      20.0,
+      37.0,
+      21.5
+     ],
+     "t": "▽ +21,50"
+    },
+    {
+     "p": [
+      36.8,
+      32.0,
+      20.76
+     ],
+     "t": "▽ +20,76"
+    },
+    {
+     "p": [
+      50.0,
+      32.0,
+      20.2
+     ],
+     "t": "▽ +20,20"
+    },
+    {
+     "p": [
+      44.0,
+      28.0,
+      19.2
+     ],
+     "t": "kunci geser 0,60 × 1,00"
+    },
+    {
+     "p": [
+      13.0,
+      35.0,
+      26.0
+     ],
+     "t": "n ±36,50 → ±27,50 (≈ 19°)"
+    },
+    {
+     "p": [
+      26.0,
+      34.0,
+      29.0
+     ],
+     "t": "drainase kerikil + PVC Ø75"
+    }
+   ],
+   "volume": {
+    "beton": 1360.4,
+    "kerikil": 244.4
+   },
+   "bbox": [
+    [
+     6.51,
+     -4.800000000000001,
+     -45.096538461538465
+    ],
+    [
+     53.18,
+     7.600000000000001,
+     45.096538461538465
+    ]
+   ]
+  },
+  {
+   "id": "dpt_ujung",
+   "nama": "Ujung Hilir DPT Melengkung",
+   "grup": "Struktur utama",
+   "ringkas": "Ujung DPT dilengkungkan (R 8 m) dan dilanjutkan tembok balik masuk ke tebing, sesuai KP-02 4.2.10 butir 12.",
+   "spek": [
+    [
+     "Jari-jari lengkung",
+     "R 8,00 m (s +53,18 … +61,18)"
+    ],
+    [
+     "Tembok",
+     "tegak t 0,80 m, puncak +31,60"
+    ],
+    [
+     "Tembok balik ke tebing",
+     "n ±35,50 → ±51,50 di s +61,18"
+    ],
+    [
+     "Telapak",
+     "4,30 × 1,40 m, dasar +19,60"
+    ],
+    [
+     "Panjang DPT dari subdam",
+     "≈ 28,7 m ≈ 1,1 × panjang lantai olak (KP-02: 1–1,5 Ls)"
+    ],
+    [
+     "Material",
+     "Beton bertulang fc' 25 MPa"
+    ]
+   ],
+   "dims": [
+    {
+     "a": [
+      53.18,
+      27.5,
+      31.6
+     ],
+     "b": [
+      61.18,
+      27.5,
+      31.6
+     ],
+     "t": "8,00",
+     "off": [
+      0,
+      1.0,
+      0
+     ]
+    },
+    {
+     "a": [
+      61.18,
+      35.5,
+      31.6
+     ],
+     "b": [
+      61.18,
+      51.5,
+      31.6
+     ],
+     "t": "tembok balik 16,00",
+     "off": [
+      0,
+      1.0,
+      0
+     ]
+    },
+    {
+     "a": [
+      61.18,
+      27.5,
+      31.6
+     ],
+     "b": [
+      61.18,
+      35.5,
+      31.6
+     ],
+     "t": "8,00",
+     "off": [
+      0,
+      1.0,
+      0
+     ]
+    },
+    {
+     "a": [
+      61.18,
+      51.5,
+      21.0
+     ],
+     "b": [
+      61.18,
+      51.5,
+      31.6
+     ],
+     "t": "H 10,60",
+     "off": [
+      1.4,
+      0,
+      0
+     ]
+    },
+    {
+     "a": [
+      57.0,
+      31.0,
+      19.6
+     ],
+     "b": [
+      57.0,
+      31.0,
+      21.0
+     ],
+     "t": "1,40",
+     "off": [
+      0,
+      0,
+      -1.2
+     ]
+    }
+   ],
+   "labels": [
+    {
+     "p": [
+      57.5,
+      30.5,
+      31.6
+     ],
+     "t": "R 8,00"
+    },
+    {
+     "p": [
+      61.18,
+      43.0,
+      31.6
+     ],
+     "t": "▽ +31,60 · t 0,80"
+    },
+    {
+     "p": [
+      57.0,
+      33.0,
+      19.6
+     ],
+     "t": "▽ +19,60 · telapak 4,30"
+    }
+   ],
+   "volume": {
+    "beton": 783.7
+   },
+   "bbox": [
+    [
+     53.00552245053865,
+     -4.400000000000002,
+     -51.5
+    ],
+    [
+     61.48,
+     7.600000000000001,
+     51.5
+    ]
+   ]
+  },
+  {
+   "id": "jalan_pagar",
+   "nama": "Jalan Setapak & Pagar Pengaman",
+   "grup": "Fasilitas",
+   "ringkas": "Jalan setapak rabat beton di sepanjang tepi atas sayap dan DPT, dengan pagar pipa GI untuk keamanan pengunjung.",
+   "spek": [
+    [
+     "Lebar jalan",
+     "2,00 m"
+    ],
+    [
+     "Tebal",
+     "rabat 0,12 m fc' 20 + wiremesh M8-150, di atas sirtu 0,10 m"
+    ],
+    [
+     "Panjang total",
+     "≈ 198 m (kiri + kanan)"
+    ],
+    [
+     "Elevasi",
+     "+31,60 … +31,70"
+    ],
+    [
+     "Pagar",
+     "pipa GI Ø2\", tinggi 1,10 m, tiang @2,00 m"
+    ],
+    [
+     "Beban rencana",
+     "pejalan kaki 5 kPa"
+    ]
+   ],
+   "dims": [
+    {
+     "a": [
+      20.0,
+      33.6,
+      31.7
+     ],
+     "b": [
+      20.0,
+      35.6,
+      31.7
+     ],
+     "t": "lebar 2,00",
+     "off": [
+      0,
+      0.6,
+      0
+     ]
+    },
+    {
+     "a": [
+      20.0,
+      33.3,
+      31.7
+     ],
+     "b": [
+      20.0,
+      33.3,
+      32.8
+     ],
+     "t": "pagar 1,10",
+     "off": [
+      0,
+      0,
+      -1.0
+     ]
+    },
+    {
+     "a": [
+      20.0,
+      35.6,
+      31.58
+     ],
+     "b": [
+      20.0,
+      35.6,
+      31.7
+     ],
+     "t": "0,12",
+     "off": [
+      0,
+      0,
+      1.0
+     ]
+    },
+    {
+     "a": [
+      20.5,
+      33.3,
+      32.8
+     ],
+     "b": [
+      22.5,
+      33.3,
+      32.8
+     ],
+     "t": "tiang @2,00",
+     "off": [
+      0,
+      0.6,
+      0
+     ]
+    }
+   ],
+   "labels": [
+    {
+     "p": [
+      -10.0,
+      43.0,
+      31.7
+     ],
+     "t": "rabat fc′ 20 + wiremesh M8-150"
+    },
+    {
+     "p": [
+      40.0,
+      27.6,
+      32.8
+     ],
+     "t": "pipa GI Ø2″"
+    }
+   ],
+   "focus": [
+    [
+     12,
+     7.0,
+     29.5
+    ],
+    [
+     28,
+     9.5,
+     38.0
+    ]
+   ],
+   "volume": {
+    "rabat": 46.8
+   },
+   "bbox": [
+    [
+     -17.3,
+     7.580000000000002,
+     -54.87078651685393
+    ],
+    [
+     61.23,
+     8.760000000000005,
+     54.87078651685393
+    ]
+   ]
+  },
+  {
+   "id": "pelataran",
+   "nama": "Pelataran Tanah & Tebing Rekonstruksi",
+   "grup": "Tanah",
+   "ringkas": "Tanah timbunan dipadatkan dan diratakan +31,55 di belakang struktur (bisa untuk area wisata), serta tebing tanah yang dibentuk ulang di hulu dan hilir.",
+   "spek": [
+    [
+     "Elevasi pelataran",
+     "+31,55"
+    ],
+    [
+     "Lebar",
+     "sampai n ±56,86 (kanan) / ±60,36 (kiri)"
+    ],
+    [
+     "Tebing hulu",
+     "s −42,30 … −19,30 (25 m), lereng 1 : 3,6"
+    ],
+    [
+     "Tebing hilir",
+     "s +61,18 … +81,18 (20 m), lereng 1 : 2, kaki 35,5 → 27,5 m"
+    ],
+    [
+     "Lereng sambungan",
+     "timbunan 1 : 2, galian 1 : 1,5 ke tanah asli"
+    ],
+    [
+     "Acuan panjang",
+     "Peraturan Struktur Sungai Jepang ps. 35: hulu ≥ 5 m dari ujung proteksi hulu, hilir ≥ 5 m dari ujung proteksi hilir"
+    ],
+    [
+     "Catatan",
+     "disarankan ditanami rumput/vetiver agar tidak tergerus"
+    ]
+   ],
+   "dims": [
+    {
+     "a": [
+      -42.3,
+      27.5,
+      24.4
+     ],
+     "b": [
+      -19.3,
+      27.5,
+      24.4
+     ],
+     "t": "tebing hulu 23,00",
+     "off": [
+      0,
+      -0.8,
+      0
+     ]
+    },
+    {
+     "a": [
+      61.18,
+      35.5,
+      24.0
+     ],
+     "b": [
+      81.18,
+      27.5,
+      24.0
+     ],
+     "t": "tebing hilir 20,00",
+     "off": [
+      0,
+      -0.8,
+      0
+     ]
+    },
+    {
+     "a": [
+      10.0,
+      0.0,
+      31.55
+     ],
+     "b": [
+      10.0,
+      56.86,
+      31.55
+     ],
+     "t": "56,86",
+     "off": [
+      0,
+      1.0,
+      0
+     ]
+    },
+    {
+     "a": [
+      10.0,
+      -60.36,
+      31.55
+     ],
+     "b": [
+      10.0,
+      0.0,
+      31.55
+     ],
+     "t": "60,36",
+     "off": [
+      0,
+      1.0,
+      0
+     ]
+    }
+   ],
+   "labels": [
+    {
+     "p": [
+      -30.0,
+      45.0,
+      28.0
+     ],
+     "t": "lereng 1 : 3,6"
+    },
+    {
+     "p": [
+      71.0,
+      36.0,
+      27.8
+     ],
+     "t": "lereng 1 : 2"
+    },
+    {
+     "p": [
+      10.0,
+      50.0,
+      31.55
+     ],
+     "t": "▽ +31,55 pelataran"
+    },
+    {
+     "p": [
+      -40.0,
+      75.0,
+      31.0
+     ],
+     "t": "sambungan: timbunan 1:2 / galian 1:1,5"
+    }
+   ],
+   "volume": {},
+   "bbox": [
+    [
+     -70.0,
+     -1.2360989254302694,
+     -92.0
+    ],
+    [
+     126.0,
+     16.000000000000007,
+     92.0
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Groundsill GS3 – Kali Opak | Model 3D Interaktif R4</title>
+<meta name="description" content="Model 3D interaktif Groundsill GS3 Kali Opak–Oyo: klik tiap komponen untuk melihat dimensi, elevasi, kemiringan dan spesifikasinya.">
+<link rel="stylesheet" href="assets/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header id="top">
+  <button id="btnMenu" class="icon" aria-label="Tampilkan/sembunyikan daftar komponen" title="Tampilkan/sembunyikan panel kiri">☰</button>
+  <div class="ttl">
+    <h1>Groundsill GS3 <span>Kali Opak – Oyo</span></h1>
+    <p>Model 3D rencana revisi R4 · klik bagian mana pun untuk melihat detail teknisnya</p>
+  </div>
+  <div class="tools">
+    <label class="tg" title="Tampilkan muka air banjir rencana"><input type="checkbox" id="tgAir" checked><span>Muka air MAB</span></label>
+    <label class="tg" title="Tanah pelataran ditanami rumput"><input type="checkbox" id="tgRumput"><span>Rumput</span></label>
+    <label class="tg" title="Tampilkan tanah asli sebelum konstruksi"><input type="checkbox" id="tgEksisting"><span>Tanah asli</span></label>
+    <label class="tg" title="Potong model melintang"><input type="checkbox" id="tgPotong"><span>Potong</span></label>
+    <input type="range" id="slPotong" min="-45" max="85" step="0.1" value="0" disabled aria-label="Posisi potongan s">
+    <span id="lbPotong" class="mono">s +0,00</span>
+    <button id="btnHome" class="icon" title="Kembali ke tampilan awal">⌂</button>
+    <button id="btnFull" class="icon" title="Layar penuh">⛶</button>
+  </div>
+</header>
+
+<aside id="side">
+  <div class="side-h">Komponen</div>
+  <div id="list"></div>
+  <div class="side-f">
+    <div class="hyd" id="hyd"></div>
+    <a class="small" href="docs/BIM_GUIDE.html">Panduan BIM &amp; unduhan file →</a>
+  </div>
+</aside>
+
+<main id="stage">
+  <section id="detailPane" aria-hidden="true">
+    <div id="detailView"><div id="detailLabels"></div><div id="detailHint">Seret untuk memutar · gulir untuk zoom</div></div>
+    <div id="card">
+      <div id="spekPop" hidden><table id="cSpek"></table></div>
+      <div class="bar">
+        <div class="cid">
+          <div id="cGrup" class="grup"></div>
+          <h2 id="cNama"></h2>
+        </div>
+        <div class="cmid">
+          <p id="cRingkas"></p>
+          <div id="cVol"></div>
+        </div>
+        <div class="nav">
+          <button id="btnSpek" class="more" title="Tabel spesifikasi lengkap">Spesifikasi ▴</button>
+          <button id="btnPrev" class="icon" title="Komponen sebelumnya (←)">‹</button>
+          <button id="btnNext" class="icon" title="Komponen berikutnya (→)">›</button>
+          <button id="btnWide" class="icon" title="Perlebar tampilan detail (sembunyikan model total)">⤢</button>
+          <button id="btnClose" class="icon" title="Kembali ke model total (Esc)">✕</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="mainPane">
+    <div id="hover"></div>
+    <div id="compass"><div class="needle"></div><span>U</span></div>
+    <div id="legend"></div>
+    <div id="loading"><div class="spin"></div><p>Memuat model 3D…</p></div>
+  </section>
+  <canvas id="gl"></canvas>
+</main>
+
+<script src="data/components.js"></script>
+<script type="module" src="assets/app.js"></script>
+</body>
+</html>

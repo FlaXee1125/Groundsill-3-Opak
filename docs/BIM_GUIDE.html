@@ -1,0 +1,163 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panduan BIM – Groundsill GS3 R4</title>
+<style>body{font:15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:920px;margin:0 auto;padding:28px 18px 60px;color:#1d2328;background:#fafaf8}
+h1{font-size:26px}h2{margin-top:34px;border-bottom:1px solid #ddd;padding-bottom:4px}table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{border:1px solid #ddd;padding:6px 8px;vertical-align:top}th{background:#f0efea;text-align:left}
+pre{background:#1d2328;color:#e9eef1;padding:14px;border-radius:8px;overflow:auto;white-space:pre-wrap;font-size:13px}code{font-size:13px}
+a{color:#0a6ab0}.back{display:inline-block;margin-bottom:14px}blockquote{border-left:4px solid #f0b429;margin:16px 0;padding:4px 14px;background:#fff8e6}</style></head>
+<body><a class="back" href="../index.html">← Kembali ke model 3D</a><h1>Panduan BIM – Groundsill GS3 Kali Opak (R4)</h1>
+<p>Folder <code>bim/</code> berisi model yang sama dengan web 3D, dalam format yang bisa dibuka software BIM/CAD.
+Semua file memakai <strong>satuan meter</strong> dan <strong>georeferensi UTM</strong> yang sama dengan DXF pradesain.</p>
+<h2>1. Sistem koordinat</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Nilai</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Titik asal (as mercu)</td>
+<td>E0 = 429 835,445 · N0 = 9 120 511,965</td>
+</tr>
+<tr>
+<td>CRS</td>
+<td>WGS 84 / UTM zona 49S (EPSG:32749) – <strong>asumsi, cocokkan dengan DXF pradesain</strong></td>
+</tr>
+<tr>
+<td>IFC / OBJ / DAE</td>
+<td>X = E − E0, Y = N − N0, Z = elevasi (Z ke atas). IFC memuat <code>IfcMapConversion</code> ke E0/N0</td>
+</tr>
+<tr>
+<td>DXF R4 / LandXML</td>
+<td>Koordinat UTM penuh (E, N, Z)</td>
+</tr>
+<tr>
+<td>Sumbu lokal desain</td>
+<td>s = searah aliran (0 = as mercu), n = tegak lurus aliran (+ kanan aliran)</td>
+</tr>
+<tr>
+<td>Arah aliran (vektor s di UTM)</td>
+<td>U = (−0,99175 ; −0,12817)</td>
+</tr>
+</tbody>
+</table>
+<h2>2. Daftar file</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Isi</th>
+<th>Dipakai di</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../bim/GS3_R4.ifc" download><code>GS3_R4.ifc</code></a></td>
+<td>IFC4, 21 elemen bertipe (IfcWall, IfcSlab, IfcFooting, IfcRailing, IfcCovering, IfcGeographicElement, dll.), material, Pset <code>Pset_GS3_R4</code> berisi dimensi/elevasi/volume</td>
+<td>Revit, Civil 3D, Navisworks, Tekla, BIMcollab, Solibri, BlenderBIM, SketchUp (plugin IFC)</td>
+</tr>
+<tr>
+<td><a href="../bim/GS3_R4_3D_Detail.dxf" download><code>GS3_R4_3D_Detail.dxf</code></a></td>
+<td>Model 3D (MESH, UTM) + 7 lembar gambar detail</td>
+<td>AutoCAD, Civil 3D, BricsCAD, SketchUp Pro, Revit (link CAD)</td>
+</tr>
+<tr>
+<td><a href="../bim/GS3_R4_SketchUp.dae" download><code>GS3_R4_SketchUp.dae</code></a></td>
+<td>Collada per komponen, berwarna</td>
+<td>SketchUp (semua versi), Blender, 3ds Max, Lumion, Twinmotion</td>
+</tr>
+<tr>
+<td><a href="../bim/GS3_R4.obj" download><code>GS3_R4.obj</code></a> + <code>.mtl</code></td>
+<td>Mesh per komponen (nama objek = <code>komponen__material</code>)</td>
+<td>Blender, 3ds Max, Rhino, Revit (via Dynamo), Lumion, Enscape</td>
+</tr>
+<tr>
+<td><a href="../bim/GS3_R4_Permukaan_Tanah.xml" download><code>GS3_R4_Permukaan_Tanah.xml</code></a></td>
+<td>LandXML 1.2: permukaan TIN tanah rencana + tanah asli</td>
+<td>Civil 3D, InfraWorks, 12d, Global Mapper</td>
+</tr>
+<tr>
+<td><a href="../bim/GS3_R4_Komponen.csv" download><code>GS3_R4_Komponen.csv</code></a></td>
+<td>Tabel komponen, material, volume, spesifikasi (pemisah <code>;</code>)</td>
+<td>Excel, Revit schedule, Dynamo</td>
+</tr>
+<tr>
+<td><code>../model/gs3_r4.glb</code></td>
+<td>glTF biner (koordinat web)</td>
+<td>Blender, viewer web, Unreal/Unity</td>
+</tr>
+</tbody>
+</table>
+<p>Nama komponen (<code>ID</code>): <code>mercu</code>, <code>sayap</code>, <code>kaki</code>, <code>koperan_hulu</code>, <code>lantai_hulu</code>, <code>proteksi_hulu</code>, <code>lantai_lindung</code>,
+<code>subdam</code>, <code>proteksi_hilir</code>, <code>dpt</code>, <code>dpt_ujung</code>, <code>jalan_pagar</code>, <code>pelataran</code>.</p>
+<h2>3. Langkah cepat per software</h2>
+<p><strong>Revit</strong> – <em>Insert → Link IFC</em> (atau <em>Open → IFC</em>) pilih <a href="../bim/GS3_R4.ifc" download><code>GS3_R4.ifc</code></a>. Atur <em>Positioning: Auto – By Shared Coordinates</em>.
+Elemen masuk sebagai Walls/Floors/Structural Foundations/Railings/Topography (DirectShape); parameter dari <code>Pset_GS3_R4</code> bisa dibuat schedule.</p>
+<p><strong>Civil 3D</strong> – (1) <em>Insert → LandXML</em> pilih <a href="../bim/GS3_R4_Permukaan_Tanah.xml" download><code>GS3_R4_Permukaan_Tanah.xml</code></a> → dapat 2 surface. (2) <em>Insert → Attach</em> DXF R4
+(koordinat UTM langsung pas), atau perintah <code>IFCIMPORT</code>/<em>BIM 360 → IFC</em> untuk <a href="../bim/GS3_R4.ifc" download><code>GS3_R4.ifc</code></a>. (3) Volume galian/timbunan: <em>Volumes Dashboard</em> antara <code>GS3_TANAH_ASLI_EG</code> dan <code>GS3_R4_TANAH_RENCANA</code>.</p>
+<p><strong>SketchUp</strong> – <em>File → Import → Collada (.dae)</em> pilih <a href="../bim/GS3_R4_SketchUp.dae" download><code>GS3_R4_SketchUp.dae</code></a>, satuan meter. Tiap komponen jadi grup terpisah.
+Untuk koordinat asli: <em>Window → Model Info → Geo-location → Set Manual Location</em>.</p>
+<p><strong>Blender</strong> – <em>File → Import → glTF</em> (<code>model/gs3_r4.glb</code>) atau OBJ (Forward −Y, Up Z). Untuk BIM penuh pakai add-on Bonsai/BlenderBIM → buka <a href="../bim/GS3_R4.ifc" download><code>GS3_R4.ifc</code></a>.</p>
+<p><strong>Navisworks / Solibri / BIMcollab Zoom</strong> – buka <a href="../bim/GS3_R4.ifc" download><code>GS3_R4.ifc</code></a> langsung untuk review &amp; clash.</p>
+<h2>4. Perintah siap-tempel untuk AI lain</h2>
+<p>Salin perintah di bawah ke AI (Claude, ChatGPT, Copilot, dsb.) <strong>bersama file yang disebut</strong>. Setiap perintah sudah berisi data koordinat dan aturan yang dibutuhkan.</p>
+<h3>4.1 SketchUp (Ruby)</h3>
+<pre><code>Saya punya model groundsill &quot;GS3 Kali Opak R4&quot; dalam file GS3_R4_SketchUp.dae dan tabel GS3_R4_Komponen.csv (pemisah ;).
+Buatkan skrip Ruby SketchUp (Extensions &gt; Ruby Console) yang:
+1. mengimpor GS3_R4_SketchUp.dae dalam satuan meter;
+2. untuk setiap grup/komponen yang namanya berformat &quot;&lt;id&gt;__&lt;material&gt;&quot;, membuat Tag (layer) bernama &lt;id&gt; dan memasukkan grup ke tag itu;
+3. memberi material warna: beton #BDB9B0, batu #7D7770, kerikil #B3A68C, tanah #8B6B4B, rabat #E8E6DF, baja #B9C0C6, air #2F6F7F (opasitas 55%);
+4. membaca CSV dan menambahkan atribut (AttributeDictionary &quot;GS3&quot;) berisi kolom Komponen, Material, Volume (m3), Spesifikasi ke grup yang sesuai ID-nya;
+5. membuat Scene &quot;Isometri hilir&quot;, &quot;Isometri hulu&quot;, &quot;Tampak atas&quot;.
+Koordinat model: X = E − 429835,445; Y = N − 9120511,965; Z = elevasi (m). Jangan mengubah skala.
+</code></pre>
+<h3>4.2 Revit (pyRevit / Dynamo Python)</h3>
+<pre><code>Saya punya file GS3_R4.obj (+ .mtl) dan GS3_R4_Komponen.csv. Nama objek OBJ berformat &quot;&lt;id&gt;__&lt;material&gt;&quot;.
+Buatkan skrip Python untuk pyRevit (IronPython/CPython) yang:
+1. membaca OBJ (vertex v, face f, objek o) tanpa library eksternal;
+2. untuk tiap objek membuat DirectShape dengan TessellatedShapeBuilder (Target=AnyGeometry, Fallback=Mesh);
+3. kategori: dpt, dpt_ujung, koperan_hulu -&gt; Walls; lantai_hulu, lantai_lindung, sayap, jalan_pagar(rabat) -&gt; Floors;
+   kaki -&gt; Structural Foundation; jalan_pagar(baja) -&gt; Railings; mercu, subdam -&gt; Generic Models;
+   proteksi_hulu, proteksi_hilir -&gt; Generic Models; pelataran -&gt; Topography/Generic Models;
+4. mengisi parameter Comments = ID, Mark = nama komponen, dan parameter proyek &quot;GS3_Volume_m3&quot; dari CSV;
+5. memakai satuan meter (konversi ke feet internal Revit: 1 m = 3,28084 ft) dan koordinat relatif terhadap Project Base Point,
+   lalu menjelaskan cara mengatur Survey Point ke E 429835,445 / N 9120511,965.
+Alternatif yang lebih sederhana: Link IFC GS3_R4.ifc (Auto – By Shared Coordinates). Jelaskan kelebihan/kekurangan keduanya.
+</code></pre>
+<h3>4.3 Civil 3D</h3>
+<pre><code>Saya punya GS3_R4_Permukaan_Tanah.xml (LandXML 1.2, dua surface TIN: GS3_R4_TANAH_RENCANA dan GS3_TANAH_ASLI_EG, koordinat UTM 49S, meter)
+dan GS3_R4_3D_Detail.dxf (MESH 3D di koordinat UTM + lembar detail).
+Tuliskan langkah Civil 3D (dan bila perlu skrip AutoLISP/.NET) untuk:
+1. impor kedua surface dari LandXML dan beri style kontur 0,5 m / 2,5 m;
+2. attach DXF sebagai xref di koordinat yang sama, freeze layer yang tidak berawalan &quot;3D_&quot;;
+3. buat alignment sepanjang as sungai: titik awal di s = −45 m dan akhir s = +125 m dari titik asal (E 429835,445; N 9120511,965),
+   arah aliran vektor (−0,99175; −0,12817); buat sample line tiap 5 m dan section view kedua surface;
+4. hitung volume galian/timbunan antara tanah asli dan tanah rencana (Volumes Dashboard), dan laporkan dalam tabel;
+5. sarankan cara mengimpor GS3_R4.ifc ke Civil 3D bila tersedia.
+</code></pre>
+<h3>4.4 Blender (realistis / render)</h3>
+<pre><code>Buatkan skrip Python Blender 4.x yang mengimpor gs3_r4.glb (atau GS3_R4.obj), lalu:
+memberi material PBR: beton (abu hangat, roughness 0,85, bump noise), batu riprap (Voronoi + displacement), tanah (coklat, noise),
+rumput untuk objek &quot;pelataran__tanah&quot; (opsional), air semi transparan pada &quot;air__air&quot;; menambah Sky Texture (Nishita) dengan matahari 38°,
+kamera isometri dari hilir dan hulu, lalu render Cycles 1920×1080. Satuan meter, Z ke atas.
+</code></pre>
+<h3>4.5 Memperbarui model dari desain (untuk AI yang punya akses Python)</h3>
+<pre><code>Repositori ini berisi web three.js di index.html + assets/app.js, model di model/gs3_r4.glb, dan data komponen di data/components.json
+(field: id, nama, grup, ringkas, spek [label, nilai], dims [{a:[s,n,z], b:[s,n,z], t:teks, off:[dx,dy,dz]}], labels [{p:[s,n,z], t}], volume).
+Koordinat web: x = s, y = elevasi − 24,00, z = n. Tambahkan/ubah komponen dengan menjaga format ini, lalu jalankan web lokal
+(python -m http.server) untuk mengecek. Jangan ubah elevasi kunci: mercu +26,26, dasar main dam +21,26, dasar subdam +20,76,
+lantai lindung +24,00 tebal 1,50, puncak sayap/DPT +31,60.
+</code></pre>
+<h2>5. Data kunci desain R4</h2>
+<ul>
+<li>Mercu 55,00 m, +26,26, dasar main dam +21,26; sayap mercu 1 : 1,685 ke +31,60 (tanpa undakan).</li>
+<li>Peralihan masuk hanya sepanjang lantai hulu (s −17,30 … −4,30), busur R 13,00, pelat t 1,50, diperpanjang 2,00 m tertimbun + koperan dasar +21,00; kaki 3,00 × 2,50 + gigi geser.</li>
+<li>Lantai lindung satu pelat t 1,50 (+24,00 / +22,50), 73 → 55 m; subdam +25,00, dasar +20,76.</li>
+<li>DPT tegak +31,60, ujung hilir melengkung R 8,00 masuk ke tebing di s +61,18; jalan setapak 2,00 m + pagar 1,10 m; pelataran tanah +31,55.</li>
+<li>Tebing tanah rekonstruksi: hulu s −42,30 … −19,30 (1 : 3,6), hilir s +61,18 … +81,18 (1 : 2).</li>
+</ul>
+<blockquote>
+<p>Catatan: penulangan beton belum dimodelkan; daya dukung tanah untuk q maks DPT 262–358 kPa perlu dikonfirmasi dengan data sondir/bor.</p>
+</blockquote></body></html>
