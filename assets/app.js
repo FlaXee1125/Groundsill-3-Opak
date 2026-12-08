@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createWater } from './water.js';
 
 const Z0 = 24.0;
 const $ = (id) => document.getElementById(id);
@@ -170,6 +171,7 @@ const state = { comps: [], byId: {}, sel: null, hover: null, clip: null };
 let renderer, mainScene, detailScene, mainCam, detailCam, controls, dControls, labelR, sun, sky, tex, waterMat, rumputOn = false;
 const objsByComp = {};        // id -> [mesh]
 const pickables = [];
+let water;
 const matBase = {};
 const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
 
@@ -304,6 +306,7 @@ function buildModel(gltf) {
   gltf.scene.traverse((o) => {
     if (!o.isMesh) return;
     const [comp, mat] = o.name.split('__');
+    if (mat === 'air') return; // Replaced by the complete animated terrain footprints.
     let geo = o.geometry;
     let material;
     if (comp === 'terrain' || comp === 'terrain_eg' || mat === 'tanah') {
@@ -333,6 +336,31 @@ function buildModel(gltf) {
     const im = scatterRocks(ms, comp === 'proteksi_hilir' ? 1.1 : 1.3, 0.28, 0.55, comp.length * 17);
     im.userData.comp = comp; im.userData.mat = 'batu_inst'; root.add(im); objsByComp[comp].push(im); pickables.push(im);
   }
+  water = createWater(root, tex.airN, (objsByComp.air = []));
+  water.setSpeedColors($('tgSpeed').checked);
+  water.setFullVelocity($('tgFullVelocity').checked);
+  updateWaterStatus();
+}
+
+function updateWaterStatus() {
+  if (!water) return;
+  const isMab = water.mode === 'mab';
+  $('waterStatus').textContent = isMab
+    ? 'MAB hulu +29,69 m · hilir +27,68 m'
+    : 'Hulu +26,76 m · 0,50 m di atas mercu';
+  $('waterNote').textContent = 'Gerak dan profil aliran: ilustrasi visual';
+  $('btnWaterMotion').textContent = water.moving ? 'Jeda animasi' : 'Jalankan animasi';
+  $('btnWaterMotion').setAttribute('aria-pressed', String(water.moving));
+  $('tgSpeed').disabled = isMab;
+  $('tgFullVelocity').disabled = isMab;
+  $('speedLegend').hidden = isMab || !$('tgSpeed').checked || !$('tgAir').checked;
+  const v = water.velocityMeta;
+  $('speedTicks').innerHTML = Array.from({ length: 7 }, (_, i) => `<span>${fmt(v.legendMaximum * i / 6, 1)}</span>`).join('');
+  $('speedMaximum').textContent = (water.fullVelocity ? 'Maks tampilan estimasi: ' + fmt(v.fullMaximum, 2) : 'Maks data: ' + fmt(v.maximum, 2)) + ' m/s';
+  $('speedSource').textContent = 'Acuan 2D: MA hulu +' + fmt(v.hw) + ' m (+' + fmt(v.head) + ' m di atas mercu)';
+  $('speedMethod').textContent = water.fullVelocity
+    ? 'Estimasi penuh: tengah lebih cepat, melambat ke tepi.'
+    : 'Hasil 2D tersimpan; abu-abu berarti tidak ada data basah.';
 }
 
 // ------------------------------------------------------------ UI daftar
@@ -505,14 +533,15 @@ function updateDims(cam) {
     g.quaternion.setFromRotationMatrix(_m.makeBasis(_x, _y, _n));
   });
 }
-const HALF = new Set(['sayap', 'kaki', 'koperan_hulu', 'dpt', 'dpt_ujung', 'jalan_pagar']);
+const HALF = new Set(['sayap', 'peralihan', 'kaki', 'koperan_hulu', 'dpt', 'dpt_ujung', 'jalan_pagar']);
 const halfPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0.02);
 function buildDetail(c, uFix) {
   clearDetail();
   const g = new THREE.Group();
   const box = new THREE.Box3();
   const half = HALF.has(c.id); const cp = half ? [halfPlane] : [];
-  (objsByComp[c.id] || []).forEach((m) => {
+  const detailMeshes = (objsByComp[c.id] || []);
+  detailMeshes.forEach((m) => {
     if (m.userData.mat === 'air') return;
     let mm;
     if (m.isInstancedMesh) { mm = new THREE.InstancedMesh(m.geometry, m.material, m.count); mm.instanceMatrix.copy(m.instanceMatrix); if (m.instanceColor) mm.instanceColor = m.instanceColor.clone(); }
@@ -586,6 +615,7 @@ function highlight() {
   });
 }
 function select(id) {
+  clearWaterProbe();
   const c = state.byId[id]; if (!c) return;
   state.sel = id;
   document.querySelectorAll('.it').forEach((b) => b.classList.toggle('on', b.dataset.id === id));
@@ -650,7 +680,39 @@ function stepSel(k) {
   const j = (i + k + state.comps.length) % state.comps.length; select(state.comps[j].id);
 }
 const HOME = { pos: new THREE.Vector3(118, 62, -118), target: new THREE.Vector3(16, 2, 0) };
-function goHome() { state.manim = { t0: performance.now(), dur: 1000, from: { pos: mainCam.position.clone(), target: controls.target.clone() }, to: HOME }; }
+function goHome() { clearWaterProbe(); state.manim = { t0: performance.now(), dur: 1000, from: { pos: mainCam.position.clone(), target: controls.target.clone() }, to: HOME }; }
+
+// Point readout stays attached to the selected world position while orbiting.
+let probeMarker = null, probePoint = null, probeHit = null;
+function clearWaterProbe() {
+  probePoint = null;
+  probeHit = null;
+  if (probeMarker) probeMarker.visible = false;
+  $('waterProbe').hidden = true;
+  document.body.classList.remove('probing');
+}
+function showWaterProbe(hit) {
+  const sample = water && water.sampleVelocity(hit);
+  if (!sample) return;
+  probePoint = hit.point.clone();
+  probeHit = hit;
+  if (!probeMarker) {
+    probeMarker = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12),
+      new THREE.MeshBasicMaterial({ color: 0xffd451, depthTest: false, depthWrite: false }));
+    probeMarker.renderOrder = 30; mainScene.add(probeMarker);
+  }
+  probeMarker.position.copy(probePoint); probeMarker.position.y += .04; probeMarker.visible = true;
+  $('probeValue').textContent = sample.status === 'ok' ? fmt(sample.value, 2) + ' m/s' : '—';
+  $('probeCoordinates').textContent = 's ' + fmt(sample.x) + ' m · n ' + fmt(sample.z) + ' m';
+  $('probeMessage').textContent = sample.status === 'ok'
+    ? sample.estimated ? 'Estimasi kecepatan pada pola aliran penuh.' : 'Kecepatan pada titik peta hasil 2D tersimpan.'
+    : sample.status === 'unavailable' ? 'Data kecepatan untuk mode MAB ini belum tersedia.'
+    : 'Tidak ada data kecepatan basah 2D pada titik ini.';
+  $('probeSource').textContent = sample.source
+    ? 'Acuan HEC-RAS: MA hulu +' + fmt(sample.source.hw) + ' m (+' + fmt(sample.source.head) + ' m di atas mercu).'
+    : 'Pilih mode aliran +0,50 m untuk membaca lapisan kecepatan.';
+  $('waterProbe').hidden = false; document.body.classList.add('probing');
+}
 
 // ------------------------------------------------------------ pemilihan dengan mouse
 const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2();
@@ -659,11 +721,13 @@ function pick(ev) {
   if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) return null;
   ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, mainCam);
-  const hits = ray.intersectObjects(pickables.filter((m) => m.visible), false);
+  const targets = pickables.filter((m) => m.visible).concat(water ? water.pickMeshes : []);
+  const hits = ray.intersectObjects(targets, false);
   for (const h of hits) {
-    if (state.clip && h.point.x > state.clip) continue;
+    if (state.clip !== null && h.point.x > state.clip) continue;
+    if (h.object.userData.mat === 'air') return { kind: 'water', h };
     const id = h.object.userData.comp; if (id === 'pelataran' && hits.length > 1 && hits.indexOf(h) === 0) { /* tanah bisa dipilih juga */ }
-    return { id, h };
+    return { kind: 'component', id, h };
   }
   return null;
 }
@@ -674,12 +738,16 @@ function setupEvents() {
   cv.addEventListener('pointerup', (e) => {
     if (!down) return; const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]); down = null;
     if (moved > 5) return;
-    const p = pick(e); if (p) select(p.id);
+    const p = pick(e);
+    if (p && p.kind === 'water') showWaterProbe(p.h);
+    else if (p) select(p.id);
+    else clearWaterProbe();
   });
+  cv.addEventListener('pointercancel', () => { down = null; });
   cv.addEventListener('pointermove', (e) => {
-    const p = pick(e); const id = p ? p.id : null;
+    const p = pick(e); const id = p && p.kind === 'component' ? p.id : null;
     const hv = $('hover');
-    if (id) { const r = $('stage').getBoundingClientRect(); hv.style.display = 'block'; hv.style.left = (e.clientX - r.left + 14 - $('mainPane').offsetLeft) + 'px'; hv.style.top = (e.clientY - r.top + 12) + 'px'; hv.textContent = state.byId[id].nama; cv.style.cursor = 'pointer'; }
+    if (p) { const r = $('stage').getBoundingClientRect(); hv.style.display = 'block'; hv.style.left = (e.clientX - r.left + 14 - $('mainPane').offsetLeft) + 'px'; hv.style.top = (e.clientY - r.top + 12) + 'px'; hv.textContent = p.kind === 'water' ? 'Klik untuk melihat kecepatan (m/s)' : state.byId[id].nama; cv.style.cursor = 'pointer'; }
     else { hv.style.display = 'none'; cv.style.cursor = 'grab'; }
     if (id !== state.hover) { state.hover = id; highlight(); }
   });
@@ -705,8 +773,13 @@ function setupEvents() {
   document.addEventListener('fullscreenchange', () => setTimeout(refit, 300));
   $('btnSpek').onclick = () => showSpek($('spekPop').hidden);
   new ResizeObserver(() => $('detailPane').style.setProperty('--barH', $('card').querySelector('.bar').offsetHeight + 'px')).observe($('card').querySelector('.bar'));
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!$('spekPop').hidden) return showSpek(false); closeDetail(); } if (state.sel && e.key === 'ArrowRight') stepSel(1); if (state.sel && e.key === 'ArrowLeft') stepSel(-1); });
-  $('tgAir').onchange = (e) => (objsByComp.air || []).forEach((m) => (m.visible = e.target.checked));
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (probePoint) return clearWaterProbe(); if (!$('spekPop').hidden) return showSpek(false); closeDetail(); } if (state.sel && e.key === 'ArrowRight') stepSel(1); if (state.sel && e.key === 'ArrowLeft') stepSel(-1); });
+  $('btnCloseProbe').onclick = clearWaterProbe;
+  $('tgAir').onchange = (e) => { if (water) water.setVisible(e.target.checked); if (!e.target.checked) clearWaterProbe(); updateWaterStatus(); };
+  $('waterMode').onchange = (e) => { clearWaterProbe(); if (water) water.setMode(e.target.value); updateWaterStatus(); };
+  $('tgSpeed').onchange = e => { if (water) water.setSpeedColors(e.target.checked); updateWaterStatus(); };
+  $('tgFullVelocity').onchange = e => { if (water) water.setFullVelocity(e.target.checked); updateWaterStatus(); if (probeHit) showWaterProbe(probeHit); };
+  $('btnWaterMotion').onclick = () => { if (water) water.setMoving(!water.moving); updateWaterStatus(); };
   $('tgEksisting').onchange = (e) => {
     const on = e.target.checked;
     (objsByComp.terrain_eg || []).forEach((m) => (m.visible = on));
@@ -723,6 +796,7 @@ function setupEvents() {
     const on = $('tgPotong').checked; $('slPotong').disabled = !on;
     const s = parseFloat($('slPotong').value); $('lbPotong').textContent = 's ' + (s >= 0 ? '+' : '−') + fmt(Math.abs(s));
     clipPlane.constant = s; state.clip = on ? s : null;
+    if (probePoint && on && probePoint.x > s) clearWaterProbe();
     Object.values(objsByComp).flat().forEach((m) => { if (m.material) { m.material.clippingPlanes = on && !m.userData.comp.startsWith('terrain_eg') ? [clipPlane] : []; m.material.needsUpdate = true; } });
   };
   $('tgPotong').onchange = applyClip; $('slPotong').oninput = applyClip;
@@ -756,10 +830,11 @@ function frame(now) {
   const st = $('stage').getBoundingClientRect();
   const W = st.width, H = st.height;
   if (renderer.domElement.width !== Math.floor(W * renderer.getPixelRatio())) resize();
-  if (tex && tex.airN) { tex.airN.offset.x = (now * 0.000012) % 1; tex.airN.offset.y = (now * 0.000007) % 1; }
+  if (water) water.update(now);
   state.manim = stepAnim(state.manim, mainCam, controls, now);
   anim = stepAnim(anim, detailCam, dControls, now);
   controls.update(); dControls.update();
+  if (probeMarker && probePoint) probeMarker.scale.setScalar(mainCam.position.distanceTo(probePoint) * .005);
   const mr = $('mainPane').getBoundingClientRect(), dr = $('detailView').getBoundingClientRect();
   renderer.setClearColor(0x000000, 1);
   // utama

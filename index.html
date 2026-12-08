@@ -21,7 +21,7 @@
     <p>Model 3D rencana revisi R4 · klik bagian mana pun untuk melihat detail teknisnya</p>
   </div>
   <div class="tools">
-    <label class="tg" title="Tampilkan muka air banjir rencana"><input type="checkbox" id="tgAir" checked><span>Muka air MAB</span></label>
+    <label class="tg" title="Tampilkan permukaan air"><input type="checkbox" id="tgAir" checked><span>Air</span></label>
     <label class="tg" title="Tanah pelataran ditanami rumput"><input type="checkbox" id="tgRumput"><span>Rumput</span></label>
     <label class="tg" title="Tampilkan tanah asli sebelum konstruksi"><input type="checkbox" id="tgEksisting"><span>Tanah asli</span></label>
     <label class="tg" title="Potong model melintang"><input type="checkbox" id="tgPotong"><span>Potong</span></label>
@@ -66,6 +66,36 @@
     </div>
   </section>
   <section id="mainPane">
+    <div id="waterPanel">
+      <label for="waterMode">Tampilan air</label>
+      <select id="waterMode" aria-label="Tampilan air">
+        <option value="flow">Aliran +0,50 m di atas mercu</option>
+        <option value="mab">MAB rencana</option>
+      </select>
+      <div id="waterStatus"></div>
+      <div id="waterNote"></div>
+      <button id="btnWaterMotion" aria-pressed="true">Jeda animasi</button>
+      <label class="speed-toggle"><input type="checkbox" id="tgSpeed" checked> Warna kecepatan (m/s)</label>
+      <label class="speed-toggle"><input type="checkbox" id="tgFullVelocity" checked> Isi penuh sampai tepi (estimasi)</label>
+      <div id="speedLegend" hidden>
+        <strong class="speed-unit">Kecepatan (m/s)</strong>
+        <div class="speed-ramp"></div>
+        <div id="speedTicks" class="speed-scale"></div>
+        <small id="speedMaximum"></small>
+        <small id="speedSource"></small>
+        <small>29 Okt 2026 03.00 · hasil tersimpan, belum run baru +0,50 m</small>
+        <small id="speedMethod"></small>
+      </div>
+      <p class="probe-hint">Klik permukaan air untuk membaca kecepatan.</p>
+    </div>
+    <aside id="waterProbe" role="status" aria-live="polite" aria-label="Kecepatan pada titik pilihan" hidden>
+      <button id="btnCloseProbe" aria-label="Tutup nilai kecepatan" title="Tutup">×</button>
+      <span class="probe-title">Kecepatan di titik pilihan</span>
+      <strong id="probeValue">—</strong>
+      <div id="probeCoordinates"></div>
+      <p id="probeMessage"></p>
+      <small id="probeSource"></small>
+    </aside>
     <div id="hover"></div>
     <div id="compass"><div class="needle"></div><span>U</span></div>
     <div id="legend"></div>
@@ -75,6 +105,7 @@
 </main>
 
 <script src="data/components.js"></script>
+<script src="data/water-surfaces.js"></script>
 <script type="module" src="assets/app.js"></script>
 </body>
 </html>

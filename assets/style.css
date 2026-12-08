@@ -4,6 +4,34 @@
   --side:268px; --top:64px;
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
+#waterPanel{position:absolute;left:14px;top:14px;max-width:300px;padding:12px 14px;background:rgba(12,23,30,.88);border:1px solid rgba(112,190,210,.3);border-radius:12px;pointer-events:auto;backdrop-filter:blur(8px)}
+#waterPanel label{display:block;color:#a5dce6;font-size:12px;margin-bottom:6px}
+#waterMode{max-width:100%;padding:7px 28px 7px 8px;background:#172e38;border:1px solid #44616a;border-radius:6px;color:#edf8fa;font:inherit;font-size:13px}
+#waterStatus{font-size:12px;color:#e4f6f9;margin-top:8px}
+#waterNote{font-size:11px;color:#a9bac2;margin-top:3px}
+#btnWaterMotion{margin-top:9px;border:1px solid #44616a;background:#213f4b;border-radius:6px;padding:5px 9px;cursor:pointer;font-size:12px}
+#waterPanel .speed-toggle{display:flex;align-items:center;gap:6px;margin:10px 0 0;color:#d6ebef;font-size:12px;cursor:pointer}
+.speed-toggle input{accent-color:#5cc8ff}
+#speedLegend{margin-top:9px}
+#speedLegend[hidden]{display:none}
+.speed-ramp{height:10px;border-radius:4px;background:linear-gradient(90deg,#092bbf,#05b3ed,#1fc74d,#ffcc08,#ef0f06)}
+.speed-scale{display:flex;justify-content:space-between;font-size:11px;margin-top:3px}
+.speed-unit{display:block;font-size:12px;font-weight:500;margin-bottom:5px}
+.probe-hint{font-size:12px;color:#d2e8ee;margin:9px 0 0}
+#waterProbe{position:absolute;left:14px;bottom:14px;width:min(285px,calc(100% - 28px));padding:15px;background:rgba(12,23,30,.96);border:1px solid #e7bd52;border-radius:12px;pointer-events:auto;z-index:8;box-shadow:0 8px 24px #0005}
+#waterProbe[hidden]{display:none}
+#waterProbe .probe-title{display:block;font-size:13px;color:#d5e5eb;padding-right:24px}
+#probeValue{display:block;font-size:28px;color:#ffdc76;line-height:1.4;font-variant-numeric:tabular-nums}
+#probeCoordinates{font-size:12px;color:#d3e2e8;font-variant-numeric:tabular-nums}
+#probeMessage{font-size:12px;line-height:1.45;margin:8px 0 6px;color:#e8eff3}
+#probeSource{display:block;font-size:11px;line-height:1.4;color:#b2c2cc}
+#btnCloseProbe{position:absolute;right:8px;top:6px;width:28px;height:28px;background:transparent;border:0;color:#dce9ed;font-size:23px;cursor:pointer}
+body.probing #legend{display:none}
+body.probing #speedLegend small,body.probing .probe-hint{display:none}
+@media(max-width:600px){body.probing #waterPanel{display:none}#waterProbe{left:8px;bottom:8px;width:calc(100% - 16px)}}
+#speedLegend small{display:block;color:#b4c3cb;font-size:10px;margin-top:5px}
+body.detail #waterPanel{max-width:calc(100% - 28px);top:72px}
+@media(max-width:600px){#waterPanel{left:8px;top:8px;max-width:260px;padding:9px}#waterPanel label,#waterNote{display:none}body.detail #waterPanel{display:none}}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);overflow:hidden}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
