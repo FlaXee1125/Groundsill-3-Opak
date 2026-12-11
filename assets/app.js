@@ -1,12 +1,214 @@
-// Groundsill GS3 – model 3D interaktif (three.js r160)
-// Koordinat model: x = s (searah aliran, 0 = as mercu), y = elevasi − 24,00, z = n (+ kanan aliran)
+// Groundsill GS3 - model 3D interaktif (three.js r160) - revisi R5: DPT tipe C tunggal + kolom Hidrologi/Geotek/Struktur semua komponen
+// Koordinat model: x = s (searah aliran, 0 = as mercu), y = elevasi - 24,00, z = n (+ kanan aliran)
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createWater } from './water.js';
+// Both footprints are clipped to the terrain and concrete. Coordinates remain
+// x=flow direction, y=elevation-24, z=cross-river distance, in metres.
+
+
+function createWater(scene, texture, componentMeshes) {
+  const surfaces = window.GS3_WATER;
+  if (!surfaces) throw new Error('Data permukaan air tidak tersedia.');
+  const clock = { value: 0 }, speedColors = { value: 0 }, fullField = { value: 1 }, modes = {}, shaders = [];
+  const velocityMeta = surfaces.flow.velocityMeta;
+  if (!velocityMeta) throw new Error('Data kecepatan HEC-RAS belum dipetakan.');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let moving = !reduceMotion, elapsed = 0, last = null;
+  for (const mode of ['flow', 'mab', 'q50', 'q100'].filter((m) => surfaces[m])) {
+    const data = surfaces[mode], geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(data.positions, 3));
+    geo.setAttribute('waterDepth', new THREE.Float32BufferAttribute(data.depths, 1));
+    geo.setAttribute('velocityMS', new THREE.Float32BufferAttribute(data.velocities || new Float32Array(data.depths.length), 1));
+    geo.setAttribute('velocityFullMS', new THREE.Float32BufferAttribute(data.velocityFull || new Float32Array(data.depths.length), 1));
+    geo.setAttribute('velocityValid', new THREE.Float32BufferAttribute(data.velocityValid || new Float32Array(data.depths.length), 1));
+    const uv = data.positions.flatMap((_, i) => i % 3 === 0 ? [data.positions[i] / 12, data.positions[i + 2] / 12] : []);
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.computeVertexNormals(); geo.computeBoundingSphere();
+    const normal = texture.clone(); normal.needsUpdate = true; normal.repeat.set(2, 2);
+    const mat = new THREE.MeshStandardMaterial({ color: 0x195967, roughness: .18,
+      metalness: .06, transparent: true, opacity: .84, depthWrite: false,
+      side: THREE.DoubleSide, normalMap: normal, normalScale: new THREE.Vector2(.18, .24) });
+    mat.onBeforeCompile = shader => {
+      shader.uniforms.flowTime = clock;
+      shader.uniforms.speedColors = speedColors;
+      shader.uniforms.velocityMax = { value: velocityMeta.legendMaximum };
+      shader.uniforms.fullField = fullField;
+      shader.uniforms.flowMode = { value: mode === 'flow' ? 1 : .25 };
+      shader.vertexShader = `uniform float flowTime; uniform float fullField; attribute float waterDepth;
+        attribute float velocityMS; attribute float velocityFullMS; attribute float velocityValid;
+        varying float vVelocityMS; varying float vVelocityValid;
+        varying vec3 vWater; varying float vDepth;\n` + shader.vertexShader;
+      shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
+        #include <begin_vertex>
+        vWater = position; vDepth = waterDepth;
+        vVelocityMS = mix(velocityMS, velocityFullMS, fullField);
+        vVelocityValid = mix(velocityValid, 1.0, fullField);
+        float amplitude = min(0.028, max(0.0, waterDepth - 0.015) * 0.12);
+        transformed.y += amplitude * (sin(position.x * 1.6 - flowTime * 2.3 + position.z * .5)
+          + .45 * sin(position.z * 3.1 + position.x * .6 - flowTime * 1.2));
+      `);
+      shader.fragmentShader = `uniform float flowTime; uniform float flowMode; uniform float speedColors; uniform float velocityMax;
+        varying float vVelocityMS; varying float vVelocityValid;
+        varying vec3 vWater; varying float vDepth;
+        float hashWater(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+        float noiseWater(vec2 p) {
+          vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+          return mix(mix(hashWater(i),hashWater(i+vec2(1.,0.)),f.x),mix(hashWater(i+vec2(0.,1.)),hashWater(i+vec2(1.,1.)),f.x),f.y);
+        }\n` + shader.fragmentShader;
+      shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
+        #include <color_fragment>
+        float x = vWater.x; float z = vWater.z;
+        float streak = pow(max(0.0, sin(z * 5.8 + sin(z * 1.7) * 2.0 + sin(x * .4 - flowTime) * .5)), 14.0);
+        float travel = smoothstep(.55, .98, sin(x * 1.9 - flowTime * 4.0 + sin(z * 3.1) * 2.0));
+        float drop = exp(-pow((x - 7.0) / 2.4, 2.0)) + .5 * exp(-pow((x - 40.5) / 2.5, 2.0));
+        float river = 1.0 - smoothstep(31.0, 32.4, abs(z));
+        vec2 current = vec2(x * 1.7 - flowTime * 2.8, z * 2.5 + sin(x - flowTime) * .15);
+        float bubbles = noiseWater(current) * .65 + noiseWater(current * 3.7) * .35;
+        float churn = smoothstep(.38, .72, bubbles);
+        float wash = exp(-pow((x - 10.0) / 4.0, 2.0));
+        float foam = clamp((streak * travel * .10 + (drop * .88 + wash * .24) * churn) * river * flowMode, 0.0, .85);
+        float shallow = 1.0 - smoothstep(.05, 1.8, vDepth);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.17, .46, .46), shallow * .18);
+        // Actual reconstructed HEC-RAS cell velocities, with source timestep
+        // shown in the legend. Grey denotes missing or dry source cells.
+        float speed = clamp((vVelocityMS / max(vVelocityValid, .00001)) / velocityMax,0.0,1.0);
+        vec3 speedTint;
+        if(speed < .25) speedTint = mix(vec3(.035,.17,.75),vec3(.02,.70,.93),speed*4.0);
+        else if(speed < .50) speedTint = mix(vec3(.02,.70,.93),vec3(.12,.78,.30),(speed-.25)*4.0);
+        else if(speed < .75) speedTint = mix(vec3(.12,.78,.30),vec3(1.0,.80,.03),(speed-.50)*4.0);
+        else speedTint = mix(vec3(1.0,.80,.03),vec3(.94,.06,.025),(speed-.75)*4.0);
+        speedTint = mix(vec3(.43,.47,.49),speedTint,step(.5,vVelocityValid));
+        diffuseColor.rgb = mix(diffuseColor.rgb,speedTint,speedColors * step(.5,flowMode) * .96);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.88, .97, 1.0), foam);
+        diffuseColor.a *= smoothstep(0.0, .08, vDepth);
+      `);
+      // Technical overlay retains legible colours under strong sunlight and
+      // reflections, like a 2D results map.
+      shader.fragmentShader = shader.fragmentShader.replace('#include <colorspace_fragment>', `
+        #include <colorspace_fragment>
+        float technicalOverlay = speedColors * step(.5, flowMode);
+        vec3 technicalTint = mix(speedTint, vec3(.93,.98,1.0), foam * .13);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, technicalTint, technicalOverlay * .94);
+        gl_FragColor.a = mix(gl_FragColor.a, .94, technicalOverlay);
+      `);
+      shaders.push(shader);
+    };
+    mat.customProgramCacheKey = () => 'gs3-flow-ms-v2-' + mode;
+    const mesh = new THREE.Mesh(geo, mat); mesh.name = 'air_' + mode;
+    mesh.userData = { comp: 'air', mat: 'air', mode }; mesh.renderOrder = 3;
+    mesh.receiveShadow = true; mesh.visible = mode === 'flow'; scene.add(mesh);
+    componentMeshes.push(mesh); modes[mode] = mesh;
+  }
+  // Ballistic spray at the main-dam/apron impact. Each particle has a fixed
+  // seed; its path is integrated in the vertex shader, so pausing freezes it.
+  const count = 1800, positions = [], seeds = [];
+  let randomState = 30417;
+  const random = () => ((randomState = (1664525 * randomState + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < count; i++) {
+    positions.push(6.55 + random() * .65, .44, (random() * 2 - 1) * 31.8);
+    seeds.push(random(), random(), random(), random());
+  }
+  const sprayGeo = new THREE.BufferGeometry();
+  sprayGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  sprayGeo.setAttribute('spraySeed', new THREE.Float32BufferAttribute(seeds, 4));
+  const sprayMat = new THREE.ShaderMaterial({
+    uniforms: { flowTime: clock, pixelRatio: { value: Math.min(devicePixelRatio, 2) } },
+    transparent: true, depthWrite: false, clipping: true,
+    vertexShader: `uniform float flowTime; uniform float pixelRatio;
+      attribute vec4 spraySeed; varying float vAlpha;
+      #include <clipping_planes_pars_vertex>
+      void main() {
+        float age = fract(flowTime * (.65 + spraySeed.y * .35) + spraySeed.x);
+        float t = age * .78;
+        vec3 p = position;
+        p.x += (1.0 + spraySeed.y * 3.2) * t;
+        p.y += (2.0 + spraySeed.z * 3.1) * t - 4.905 * t * t;
+        p.z += (spraySeed.w - .5) * t * 1.2;
+        vAlpha = smoothstep(.0,.12,age) * (1.0 - smoothstep(.62,1.0,age));
+        if (p.y < .43) vAlpha = 0.0;
+        vec4 mvPosition = modelViewMatrix * vec4(p,1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        gl_PointSize = clamp((65.0 + spraySeed.z * 70.0) * pixelRatio / max(1.0,-mvPosition.z), 1.0, 5.0);
+        #include <clipping_planes_vertex>
+      }`,
+    fragmentShader: `varying float vAlpha;
+      #include <clipping_planes_pars_fragment>
+      void main() {
+        #include <clipping_planes_fragment>
+        vec2 p = gl_PointCoord - .5;
+        float alpha = (1.0 - smoothstep(.13,.5,length(p))) * vAlpha * .8;
+        if(alpha < .015) discard;
+        gl_FragColor = vec4(.78,.94,.98,alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  });
+  const spray = new THREE.Points(sprayGeo, sprayMat);
+  spray.name = 'percikan_mercu_apron'; spray.userData = { comp: 'air', mat: 'air' };
+  spray.frustumCulled = false; spray.renderOrder = 5; scene.add(spray); componentMeshes.push(spray);
+  let mode = 'flow', visible = true;
+  function updateVisibility() {
+    for (const [name, mesh] of Object.entries(modes)) mesh.visible = visible && name === mode;
+    spray.visible = visible && mode === 'flow';
+  }
+  return {
+    get mode() { return mode; }, get moving() { return moving; },
+    get velocityMeta() { return velocityMeta; },
+    get fullVelocity() { return fullField.value > .5; },
+    get pickMeshes() { return Object.values(modes).filter(mesh => mesh.visible); },
+    sampleVelocity(hit) {
+      if (!hit || !hit.face || !Object.values(modes).includes(hit.object)) return null;
+      const local = hit.object.worldToLocal(hit.point.clone());
+      const coordinates = { x: local.x, y: local.y, z: local.z };
+      if (hit.object !== modes.flow) return { status: 'unavailable', ...coordinates };
+      const attrs = hit.object.geometry.attributes;
+      const estimated = fullField.value > .5;
+      const field = estimated ? attrs.velocityFullMS.array : attrs.velocityMS.array;
+      const values = sampleVelocityTriangle(attrs.position.array, field,
+        estimated ? null : attrs.velocityValid.array, [hit.face.a, hit.face.b, hit.face.c], local);
+      return { ...values, ...coordinates, source: velocityMeta, estimated };
+    },
+    setMode(value) { if (!modes[value]) return; mode = value; updateVisibility(); },
+    setVisible(value) { visible = value; updateVisibility(); },
+    setMoving(value) { moving = value; },
+    setSpeedColors(value) { speedColors.value = value ? 1 : 0; },
+    setFullVelocity(value) { fullField.value = value ? 1 : 0; },
+    update(now) {
+      if (last !== null && moving && visible) elapsed += Math.min(.06, (now - last) / 1000);
+      last = now; clock.value = elapsed;
+      for (const mesh of Object.values(modes)) {
+        mesh.material.normalMap.offset.set(-elapsed * .035, elapsed * .006);
+      }
+    }
+  };
+}
+
+// Match the barycentric interpolation of the coloured water mesh. Missing
+// source vertices are masked, never interpreted as a measured zero velocity.
+function sampleVelocityTriangle(positions, velocities, validity, face, point) {
+  const [ia, ib, ic] = face;
+  const a = positions.slice(ia * 3, ia * 3 + 3);
+  const b = positions.slice(ib * 3, ib * 3 + 3);
+  const c = positions.slice(ic * 3, ic * 3 + 3);
+  const ab = b.map((v, i) => v - a[i]), ac = c.map((v, i) => v - a[i]);
+  const ap = [point.x - a[0], point.y - a[1], point.z - a[2]];
+  const dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  const d00 = dot(ab, ab), d01 = dot(ab, ac), d11 = dot(ac, ac);
+  const denominator = d00 * d11 - d01 * d01;
+  if (Math.abs(denominator) < 1e-12) return { status: 'no-data' };
+  const wb = (d11 * dot(ap, ab) - d01 * dot(ap, ac)) / denominator;
+  const wc = (d00 * dot(ap, ac) - d01 * dot(ap, ab)) / denominator;
+  const weights = [1 - wb - wc, wb, wc];
+  const coverage = validity ? weights.reduce((sum, w, i) => sum + w * validity[face[i]], 0) : 1;
+  if (coverage < .5) return { status: 'no-data' };
+  const value = weights.reduce((sum, w, i) => sum + w * velocities[face[i]], 0) / coverage;
+  return Number.isFinite(value) && value >= 0 ? { status: 'ok', value } : { status: 'no-data' };
+}
+
 
 const Z0 = 24.0;
 const $ = (id) => document.getElementById(id);
@@ -20,6 +222,10 @@ async function loadData() {
   return r.json();
 }
 async function loadGLB(loader) {
+  if (window.GS3_GLB_B64) {
+    const bin = Uint8Array.from(atob(window.GS3_GLB_B64), c => c.charCodeAt(0));
+    return await new Promise((resolve, reject) => loader.parse(bin.buffer, '', resolve, reject));
+  }
   try {
     const gltf = await loader.loadAsync('model/gs3_r4.glb');
     return gltf;
@@ -344,11 +550,9 @@ function buildModel(gltf) {
 
 function updateWaterStatus() {
   if (!water) return;
-  const isMab = water.mode === 'mab';
-  $('waterStatus').textContent = isMab
-    ? 'MAB hulu +29,69 m · hilir +27,68 m'
-    : 'Hulu +26,76 m · 0,50 m di atas mercu';
-  $('waterNote').textContent = 'Gerak dan profil aliran: ilustrasi visual';
+  const isMab = water.mode !== 'flow';
+  $('waterStatus').textContent = ({ mab: 'Q25 (MAB rencana stabilitas): hulu +29,69 m · hilir +27,68 m', q50: 'Q50: hulu +31,10 m · hilir ±+29,09 m (0,10 m di bawah puncak DPT +31,20)', q100: 'Q100: muka air rata +31,97 m di seluruh area (0,77 m di atas puncak DPT +31,20, meluap ke pelataran)' })[water.mode] || 'Skenario Q andalan 50% Oyo-Opak';
+  $('waterNote').textContent = water.mode === 'q50' || water.mode === 'q100' ? (water.mode === 'q100' ? 'Plot saja (tidak dipakai uji stabilitas). Meluap: muka air dianggap rata di hulu dan hilir.' : 'Plot saja (tidak dipakai uji stabilitas). Profil memanjang mengikuti Q25, hilir diasumsikan turun 2,01 m seperti Q25.') : 'Gerak dan profil aliran: ilustrasi visual';
   $('btnWaterMotion').textContent = water.moving ? 'Jeda animasi' : 'Jalankan animasi';
   $('btnWaterMotion').setAttribute('aria-pressed', String(water.moving));
   $('tgSpeed').disabled = isMab;
@@ -533,7 +737,7 @@ function updateDims(cam) {
     g.quaternion.setFromRotationMatrix(_m.makeBasis(_x, _y, _n));
   });
 }
-const HALF = new Set(['sayap', 'peralihan', 'kaki', 'koperan_hulu', 'dpt', 'dpt_ujung', 'jalan_pagar']);
+const HALF = new Set(['sayap', 'kaki', 'koperan_hulu', 'dpt', 'jalan_pagar']);
 const halfPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0.02);
 function buildDetail(c, uFix) {
   clearDetail();
@@ -621,6 +825,7 @@ function select(id) {
   document.querySelectorAll('.it').forEach((b) => b.classList.toggle('on', b.dataset.id === id));
   $('cGrup').textContent = c.grup; $('cNama').textContent = c.nama; $('cRingkas').textContent = c.ringkas;
   $('cSpek').innerHTML = c.spek.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+  r5OnSelect(c);
   showSpek(false);
   const vol = c.volume || {}; const parts = Object.entries(vol).map(([k, v]) => `${k} ≈ ${fmt(v, 0)} m³`);
   $('cVol').textContent = parts.length ? 'Volume (dari model 3D): ' + parts.join(' · ') : '';
@@ -668,9 +873,10 @@ function refit() {
 }
 function showSpek(on) {
   $('spekPop').hidden = !on; $('btnSpek').textContent = on ? 'Tutup tabel ▾' : 'Spesifikasi ▴';
+  if (on && R5.tab) r5Hide();
 }
 function closeDetail() {
-  showSpek(false);
+  showSpek(false); r5Hide();
   state.sel = null; document.body.classList.remove('detail'); $('detailPane').setAttribute('aria-hidden', 'true');
   document.querySelectorAll('.it').forEach((b) => b.classList.remove('on'));
   highlight(); setTimeout(() => { if (!state.sel) clearDetail(); }, 850);
@@ -702,7 +908,7 @@ function showWaterProbe(hit) {
     probeMarker.renderOrder = 30; mainScene.add(probeMarker);
   }
   probeMarker.position.copy(probePoint); probeMarker.position.y += .04; probeMarker.visible = true;
-  $('probeValue').textContent = sample.status === 'ok' ? fmt(sample.value, 2) + ' m/s' : '—';
+  $('probeValue').textContent = sample.status === 'ok' ? fmt(sample.value, 2) + ' m/s' : '-';
   $('probeCoordinates').textContent = 's ' + fmt(sample.x) + ' m · n ' + fmt(sample.z) + ' m';
   $('probeMessage').textContent = sample.status === 'ok'
     ? sample.estimated ? 'Estimasi kecepatan pada pola aliran penuh.' : 'Kecepatan pada titik peta hasil 2D tersimpan.'
@@ -710,7 +916,7 @@ function showWaterProbe(hit) {
     : 'Tidak ada data kecepatan basah 2D pada titik ini.';
   $('probeSource').textContent = sample.source
     ? 'Acuan HEC-RAS: MA hulu +' + fmt(sample.source.hw) + ' m (+' + fmt(sample.source.head) + ' m di atas mercu).'
-    : 'Pilih mode aliran +0,50 m untuk membaca lapisan kecepatan.';
+    : 'Pilih Q andalan 50% Oyo-Opak untuk membaca lapisan kecepatan.';
   $('waterProbe').hidden = false; document.body.classList.add('probing');
 }
 
@@ -773,7 +979,7 @@ function setupEvents() {
   document.addEventListener('fullscreenchange', () => setTimeout(refit, 300));
   $('btnSpek').onclick = () => showSpek($('spekPop').hidden);
   new ResizeObserver(() => $('detailPane').style.setProperty('--barH', $('card').querySelector('.bar').offsetHeight + 'px')).observe($('card').querySelector('.bar'));
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (probePoint) return clearWaterProbe(); if (!$('spekPop').hidden) return showSpek(false); closeDetail(); } if (state.sel && e.key === 'ArrowRight') stepSel(1); if (state.sel && e.key === 'ArrowLeft') stepSel(-1); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (probePoint) return clearWaterProbe(); if (!$('r5Pop').hidden) return r5Hide(); if (!$('spekPop').hidden) return showSpek(false); closeDetail(); } if (state.sel && e.key === 'ArrowRight') stepSel(1); if (state.sel && e.key === 'ArrowLeft') stepSel(-1); });
   $('btnCloseProbe').onclick = clearWaterProbe;
   $('tgAir').onchange = (e) => { if (water) water.setVisible(e.target.checked); if (!e.target.checked) clearWaterProbe(); updateWaterStatus(); };
   $('waterMode').onchange = (e) => { clearWaterProbe(); if (water) water.setMode(e.target.value); updateWaterStatus(); };
@@ -794,7 +1000,7 @@ function setupEvents() {
   };
   const applyClip = () => {
     const on = $('tgPotong').checked; $('slPotong').disabled = !on;
-    const s = parseFloat($('slPotong').value); $('lbPotong').textContent = 's ' + (s >= 0 ? '+' : '−') + fmt(Math.abs(s));
+    const s = parseFloat($('slPotong').value); $('lbPotong').textContent = 's ' + (s >= 0 ? '+' : '-') + fmt(Math.abs(s));
     clipPlane.constant = s; state.clip = on ? s : null;
     if (probePoint && on && probePoint.x > s) clearWaterProbe();
     Object.values(objsByComp).flat().forEach((m) => { if (m.material) { m.material.clippingPlanes = on && !m.userData.comp.startsWith('terrain_eg') ? [clipPlane] : []; m.material.needsUpdate = true; } });
@@ -870,17 +1076,323 @@ function declutter() {
   R.forEach((o) => { if (o.dy) o.e.style.marginTop = o.dy + 'px'; });
 }
 
+
+// ------------------------------------------------------------ R5: kolom Hidrologi / Geotek / Struktur / Mankon
+// Data: window.GS3_R5 (data/r5.js). Semua gaya geotek per 1 m panjang dinding (tegak lurus bidang gambar).
+const R5 = { tab: null, kasus: 'K4', zona: 'riprap', comp: null, kg: {}, part: {} };
+const TABS = [['hid', 'Hidrologi'], ['geo', 'Geotek'], ['str', 'Struktur']];
+const f1 = (v) => (v == null || v === '' ? '–' : (typeof v === 'number' ? v.toFixed(1).replace('.', ',') : v));
+const f2 = (v) => (v == null ? '–' : v.toFixed(2).replace('.', ','));
+function r5Data(id) { return ((window.GS3_R5 || {}).komp || {})[id] || null; }
+function r5OnSelect(c) {
+  R5.comp = c.id;
+  document.querySelectorAll('#r5Tabs button').forEach((b) => b.classList.toggle('has', !!(r5Data(c.id) || {})[b.dataset.tab] || b.dataset.tab === 'hid'));
+  if (R5.tab) r5Show(R5.tab); else r5Hide();
+}
+function r5Hide() { R5.tab = null; $('r5Pop').hidden = true; document.querySelectorAll('#r5Tabs button').forEach((b) => b.classList.remove('on')); }
+function r5Show(tab) {
+  if (!state.sel) return;
+  R5.tab = tab; showSpek(false);
+  document.querySelectorAll('#r5Tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  const c = state.byId[state.sel], d = r5Data(c.id) || {};
+  const head = `<div class="r5h"><b>${TABS.find((t) => t[0] === tab)[1]}</b> · ${c.nama}<button class="icon r5x" title="Tutup">✕</button></div>`;
+  let body = '';
+  if (tab === 'hid') body = r5Hid(c, d);
+  else if (tab === 'geo') body = d.geo ? (d.geo.parts ? r5Parts(d.geo.parts, c.id, (g, k) => r5GeoG(g, k)) : d.geo.zona ? r5Geo(d.geo) : r5GeoG(d.geo, c.id)) : r5Empty(d.geoNote || 'Tidak ada perhitungan stabilitas untuk komponen ini.');
+  else if (tab === 'str') body = d.str ? (d.str.parts ? r5Parts(d.str.parts, c.id, (g) => r5Str(g)) : r5Str(d.str)) : r5Empty(d.strNote || 'Tidak ada desain tulangan untuk komponen ini.');
+  const P = $('r5Pop'); P.innerHTML = head + `<div class="r5b">${body}</div>`; P.hidden = false;
+  P.querySelector('.r5x').onclick = r5Hide;
+  P.querySelectorAll('[data-kasus]').forEach((b) => (b.onclick = () => { R5.kasus = b.dataset.kasus; r5Show('geo'); }));
+  P.querySelectorAll('[data-part]').forEach((b) => (b.onclick = () => { R5.part[c.id] = b.dataset.part; r5Show(R5.tab); }));
+  P.querySelectorAll('[data-kg]').forEach((b) => (b.onclick = () => { R5.kg[b.dataset.kgid] = b.dataset.kg; r5Show('geo'); }));
+  P.querySelectorAll('[data-zona]').forEach((b) => (b.onclick = () => { R5.zona = b.dataset.zona; r5Show(R5.tab); }));
+}
+function r5Empty(t) { return `<p class="r5muted">${t}</p>`; }
+function r5Hid(c, d) {
+  if (d.geo && d.geo.parts) d = { geo: d.geo.parts.reduce((o, p) => ({ cases: Object.assign(o.cases, p.g.cases || {}) }), { cases: {} }) };
+  const H = (window.GS3_R5 || {}).hidrologi || { skenario: [] };
+  const rows = H.skenario.map((s) => `<tr><td>${s.nama}</td><td>${f1(s.Q)}</td><td>${s.hulu || '–'}</td><td>${s.hilir || '–'}</td><td>${s.v || '–'}</td><td class="r5muted">${s.ket || ''}</td></tr>`).join('');
+  const K = d.geo && d.geo.cases ? Object.entries(d.geo.cases).map(([k, v]) => `<tr><td>${v.nama}</td><td colspan="3">${v.air || '–'}</td></tr>`).join('') : d.geo && d.geo.zona ? Object.entries(d.geo.zona[R5.zona].cases).map(([k, v]) => `<tr><td>${k} ${v.nama}</td><td>+${f2(v.zw)}</td><td>+${f2(v.zf)}</td><td>${v.kh ? 'kh ' + v.kh.toFixed(3).replace('.', ',') : '–'}</td></tr>`).join('') : '';
+  return `<p class="r5muted">Muka air per skenario debit. Kolom kosong (–) disiapkan untuk diisi dari hasil pemodelan berikutnya.</p>
+  <table class="r5t"><tr><th>Skenario</th><th>Q (m³/s)</th><th>MA hulu</th><th>MA hilir</th><th>v maks (m/s)</th><th>Keterangan</th></tr>${rows}</table>
+  ${K ? `<h4>Muka air yang dipakai pada perhitungan geotek — ${c.nama}</h4><table class="r5t"><tr><th>Kasus</th><th colspan="3">${d.geo.zona ? 'Air di belakang · Air di depan · Gempa' : 'Muka air / beban'}</th></tr>${K}</table>` : ''}`;
+}
+// ---- Geotek: diagram gaya masuk (aksi) & keluar (reaksi) per 1 m
+function r5Geo(g) {
+  const Z = g.zona[R5.zona], C = Z.cases[R5.kasus];
+  const zb = (z) => `<button data-zona="${z}" class="${R5.zona === z ? 'on' : ''}">${g.zonaNama[z]}</button>`;
+  const kb = Object.entries(Z.cases).map(([k, v]) => `<button data-kasus="${k}" class="${R5.kasus === k ? 'on' : ''}" title="${v.nama}">${k}</button>`).join('');
+  const ok = (v, lim) => `<b class="${v >= lim ? 'ok' : 'no'}">${f2(v)}</b>`;
+  const fsb = R5.kasus === 'K4' || R5.kasus === 'K5' ? 2 : 3;
+  const sum = `<div class="r5sf"><span>SF guling ${ok(C.FSo, 1.5)}</span><span>SF geser ${ok(C.FSs, 1.5)}</span><span>SF daya dukung ${ok(C.FSb, fsb)}</span></div>`;
+  const rows = r5Forces(C).map((f) => `<tr class="${f.k}"><td>${f.n}</td><td>${f.k === 'reaksi' ? 'keluar (reaksi)' : f.k === 'berat' ? 'berat' : 'masuk (aksi)'}</td><td>${f.t === 'V' ? (f.d[1] < 0 ? '↓' : '↑') : (f.d[0] < 0 ? '← ke sungai' : '→ ke tebing')}</td><td>${f1(f.F)}</td><td>${f2(f.x - Z.xO)}</td><td>${f2(f.z)}</td></tr>`).join('');
+  return `<div class="r5row"><div class="r5seg">${zb('apron')}${zb('riprap')}</div><div class="r5seg">${kb}</div><span class="r5muted">${C.nama} · zw +${f2(C.zw)} · zf +${f2(C.zf)}${C.kh ? ' · kh ' + C.kh.toFixed(3).replace('.', ',') : ''}</span></div>
+  ${sum}<div class="r5svg">${r5Svg(Z, C)}</div>
+  <p class="r5muted">Semua gaya per <b>1 m panjang dinding</b> (tegak lurus bidang gambar), satuan kN/m. Lengan x diukur dari ujung kaki (titik guling), z = elevasi. Panah merah = gaya masuk (aksi tanah, air, gempa); hijau = gaya keluar (reaksi tanah dasar, gesekan, pasif); abu-abu = berat sendiri & tanah di atas tumit.</p>
+  <table class="r5t"><tr><th>Gaya</th><th>Jenis</th><th>Arah</th><th>Besar (kN/m)</th><th>x dari kaki (m)</th><th>z (m)</th></tr>${rows}
+  <tr class="tot"><td>Σ V (berat) / gaya angkat / V' = N'</td><td colspan="5">${f1(C.V)} / ${f1(C.U)} / ${f1(C.Vn)} kN</td></tr>
+  <tr class="tot"><td>Σ H bersih (aksi − air depan)</td><td colspan="5">${f1(C.H)} kN → tahanan = V'·0,50 + pasif = ${f1(C.Vn * 0.5 + (C.F.find((f) => f.n.startsWith('Tahanan pasif')) || { F: 0 }).F)} kN</td></tr>
+  <tr class="tot"><td>Σ M penahan / Σ M guling (thd ujung kaki)</td><td colspan="5">${f1(C.MR)} / ${f1(C.MO)} kNm</td></tr></table>
+`;
+}
+function r5Forces(C) {
+  // inersia digabung per kelompok agar diagram terbaca
+  const out = []; let ib = null, it = null;
+  C.F.forEach((f) => {
+    if (f.n.startsWith('Inersia')) {
+      const beton = /telapak|stem|kunci|apron di atas/.test(f.n);
+      const k = beton ? 'b' : 't'; const cur = k === 'b' ? ib : it;
+      const nn = cur ? { ...cur, F: cur.F + f.F, z: (cur.z * cur.F + f.z * f.F) / (cur.F + f.F), x: (cur.x * cur.F + f.x * f.F) / (cur.F + f.F) } : { ...f, n: beton ? 'Inersia gempa beton (kh·W)' : 'Inersia gempa tanah & air di atas tumit (kh·W)' };
+      if (k === 'b') ib = nn; else it = nn;
+    } else out.push(f);
+  });
+  if (ib) out.push(ib); if (it) out.push(it);
+  return out;
+}
+function r5Svg(Z, C) {
+  const X0 = Z.xO - 3.2, X1 = Z.xV + 2.2, Zt = 33.4, Zb = Z.zB - 4.6, k = 34;   // px per m
+  const W = (X1 - X0) * k, H = (Zt - Zb) * k;
+  const px = (x) => ((x - X0) * k).toFixed(1), pz = (z) => ((Zt - z) * k).toFixed(1);
+  const poly = Z.prof.map(([x, z]) => `${px(x)},${pz(z)}`).join(' ');
+  const xf24 = -1.1 + (24 - 22.5) * 1.1 / 9.1;
+  let s = `<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" width="100%" style="max-height:62vh" font-family="Inter,system-ui,sans-serif">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>
+  <pattern id="hs" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#8b949b" stroke-width="1"/></pattern></defs>
+  <rect x="0" y="0" width="${W}" height="${H}" fill="#f4efe2"/>
+  <polygon points="${px(X0)},${pz(Z.zB)} ${px(X1)},${pz(Z.zB)} ${px(X1)},${pz(Zb)} ${px(X0)},${pz(Zb)}" fill="#e3c08f"/>
+  <polygon points="${px(0.4)},${pz(Math.max(...Z.prof.map((p) => p[1])))} ${px(X1)},${pz(Math.max(...Z.prof.map((p) => p[1])))} ${px(X1)},${pz(Z.zB)} ${px(0.4)},${pz(Z.zB)}" fill="#efe0b0"/>
+  <polygon points="${px(X0)},${pz(24)} ${px(xf24)},${pz(24)} ${px(-1.1)},${pz(22.5)} ${px(-1.1)},${pz(Z.zB)} ${px(X0)},${pz(Z.zB)}" fill="#f3dca0"/>`;
+  if (R5.zona === 'apron') s += `<polygon points="${px(X0)},${pz(24)} ${px(xf24)},${pz(24)} ${px(-1.1)},${pz(22.5)} ${px(X0)},${pz(22.5)}" fill="#9fb6c9" stroke="#1b2a35" stroke-width=".8"/><text x="${px(X0 + 0.2)}" y="${pz(23.1)}" font-size="11" fill="#1b2a35">apron 1,50</text>`;
+  else s += `<polygon points="${px(X0)},${pz(24)} ${px(xf24)},${pz(24)} ${px(-1.1)},${pz(22.5)} ${px(X0)},${pz(22.5)}" fill="#c9ccce" stroke="#1b2a35" stroke-width=".6" stroke-dasharray="3 2"/><text x="${px(X0 + 0.2)}" y="${pz(23.1)}" font-size="11" fill="#1b2a35">riprap</text>`;
+  // muka air
+  const wl = (z, a, b, col, t) => `<line x1="${px(a)}" y1="${pz(z)}" x2="${px(b)}" y2="${pz(z)}" stroke="${col}" stroke-width="1.4" stroke-dasharray="6 3"/><text x="${px(b) - 4}" y="${pz(z) - 4}" font-size="11" fill="${col}" text-anchor="end">${t}</text>`;
+  s += wl(C.zw, 0.5, X1, '#1d5fa8', '▽ zw +' + f2(C.zw));
+  if (C.zf > Z.zB) s += wl(C.zf, X0, -1.2, '#1d5fa8', '▽ zf +' + f2(C.zf));
+  s += `<polygon points="${poly}" fill="#c9ccce" stroke="#1b2a35" stroke-width="1.6"/><polygon points="${poly}" fill="url(#hs)" opacity=".55"/>`;
+  // punggung virtual
+  s += `<line x1="${px(Z.xV)}" y1="${pz(Math.max(...Z.prof.map((p) => p[1])))}" x2="${px(Z.xV)}" y2="${pz(Z.zB)}" stroke="#7a1f1f" stroke-width="1" stroke-dasharray="4 3"/><text x="${px(Z.xV) - 4}" y="${pz(31.2)}" font-size="10.5" fill="#7a1f1f" text-anchor="end">punggung virtual</text>`;
+  // tegangan kontak & gaya angkat di bawah dasar
+  const qs = 1.9 / Math.max(C.qmax, 1);
+  s += `<polygon points="${px(Z.xO)},${pz(Z.zB)} ${px(Z.xV)},${pz(Z.zB)} ${px(Z.xV)},${pz(Z.zB - C.qmin * qs)} ${px(Z.xO)},${pz(Z.zB - C.qmax * qs)}" fill="rgba(46,139,87,.22)" stroke="#2e8b57" stroke-width="1"/>
+  <text x="${px(Z.xO) + 3}" y="${pz(Z.zB - C.qmax * qs) - 3}" font-size="10.5" fill="#1e6b3f">q maks ${f1(C.qmax)} kPa</text>
+  <text x="${px(Z.xV) - 3}" y="${pz(Z.zB - C.qmin * qs) - 3}" font-size="10.5" fill="#1e6b3f" text-anchor="end">q min ${f1(C.qmin)} kPa</text>`;
+  const fs = r5Forces(C); const Fmax = Math.max(...fs.map((f) => f.F)); const sc = (F) => 0.55 + 3.0 * Math.sqrt(F / Fmax);
+  const col = { aksi: '#c0392b', reaksi: '#2e8b57', berat: '#4b5560' };
+  const placed = [];
+  fs.forEach((f) => {
+    const L_ = sc(f.F); let x2 = f.x, z2 = f.z, x1 = f.x - f.d[0] * L_, z1 = f.z - f.d[1] * L_;
+    if (f.t === 'V' && f.d[1] > 0) { x1 = f.x; z1 = f.z - 0.0 - L_ - (f.n.startsWith('Reaksi') ? 2.0 : 0); x2 = f.x; z2 = f.z - (f.n.startsWith('Reaksi') ? 2.0 : 0); }
+    if (f.n.startsWith('Gesekan')) { z1 = z2 = f.z - 0.35; }
+    s += `<line x1="${px(x1)}" y1="${pz(z1)}" x2="${px(x2)}" y2="${pz(z2)}" stroke="${col[f.k]}" stroke-width="${f.k === 'berat' ? 2 : 2.6}" marker-end="url(#ar)"/>`;
+    // label dengan penghindaran tumpang tindih sederhana
+    let lx = Number(px(x1)), ly = Number(pz(z1)) + (f.t === 'H' ? -5 : (f.d[1] < 0 ? -5 : 13));
+    const txt = `${f.n.replace(/ \(.*\)$/, '').replace('Berat ', 'W ')} ${f1(f.F)}`;
+    const w = txt.length * 5.6; if (f.t === 'H' && f.d[0] < 0) lx -= 0;
+    for (let i = 0; i < 12 && placed.some((p) => Math.abs(p.x - lx) < (p.w + w) / 2 && Math.abs(p.y - ly) < 12); i++) ly += 12;
+    placed.push({ x: lx, y: ly, w });
+    s += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="10.5" fill="${col[f.k]}" text-anchor="middle" paint-order="stroke" stroke="#f4efe2" stroke-width="3">${txt}</text>`;
+  });
+  // titik guling & skala 1 m
+  s += `<circle cx="${px(Z.xO)}" cy="${pz(Z.zB)}" r="4" fill="#7a1f1f"/><text x="${px(Z.xO) - 6}" y="${pz(Z.zB) + 14}" font-size="10.5" fill="#7a1f1f" text-anchor="end">titik guling</text>
+  <line x1="${px(X0 + 0.3)}" y1="${pz(Zb + 0.5)}" x2="${px(X0 + 1.3)}" y2="${pz(Zb + 0.5)}" stroke="#1b2a35" stroke-width="2"/><text x="${px(X0 + 0.8)}" y="${pz(Zb + 0.5) - 5}" font-size="10" text-anchor="middle">1 m</text>
+  <text x="${W - 6}" y="${H - 8}" font-size="10.5" text-anchor="end" fill="#1b2a35">potongan tipikal · lebar tinjauan 1 m tegak lurus gambar</text></svg>`;
+  return s;
+}
+// ---- Struktur: gambar tulangan + tabel desain
+function r5Str(st) {
+  const [X0, X1, Zb, Zt] = st.view || [-3.6, 8.6, 17.2, 32.4];
+  const k = st.view ? 760 / (X1 - X0) : 30, W = (X1 - X0) * k, H = (Zt - Zb) * k;
+  const px = (x) => ((x - X0) * k).toFixed(1), pz = (z) => ((Zt - z) * k).toFixed(1);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-height:60vh" font-family="Inter,system-ui,sans-serif"><rect width="${W}" height="${H}" fill="#f7f4ec"/>
+  ${(st.polys || [{ p: st.prof }]).map((q) => `<polygon points="${q.p.map(([x, z]) => `${px(x)},${pz(z)}`).join(' ')}" fill="${q.f || '#dcdedf'}" stroke="#1b2a35" stroke-width="1.6"/>`).join('')}`;
+  const near = (P, x, z) => { let best = null, bd = 1e9;
+    for (let i = 0; i + 1 < P.length || (P.length === 1 && i === 0); i++) {
+      const [ax, az] = P[i], [bx, bz] = P[Math.min(i + 1, P.length - 1)]; const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz;
+      const t = L2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)) : 0; const qx = ax + t * dx, qz = az + t * dz, d = (qx - x) ** 2 + (qz - z) ** 2;
+      if (d < bd) { bd = d; best = [qx, qz]; } }
+    return best; };
+  const lead = (P, l, col) => { const q = near(P, l[0], l[1]); if (!q) return '';
+    return `<line x1="${px(l[0])}" y1="${(Number(pz(l[1])) - 4).toFixed(1)}" x2="${px(q[0])}" y2="${pz(q[1])}" stroke="${col}" stroke-width="0.8" opacity=".8"/><circle cx="${px(q[0])}" cy="${pz(q[1])}" r="2" fill="${col}"/>`; };
+  const labs = [];
+  st.bars.forEach((b) => {
+    s += `<polyline points="${b.p.map(([x, z]) => `${px(x)},${pz(z)}`).join(' ')}" fill="none" stroke="${b.c || '#b22222'}" stroke-width="${b.w || 2.4}" stroke-linejoin="round" stroke-linecap="round" ${b.dash ? 'stroke-dasharray="5 3"' : ''}/>`;
+    if (b.t) labs.push(lead(b.p, b.l, '#7a1f1f') + `<text x="${px(b.l[0])}" y="${pz(b.l[1])}" font-size="11.5" fill="#7a1f1f" paint-order="stroke" stroke="#f7f4ec" stroke-width="3.5" text-anchor="${b.a || 'start'}">${b.t}</text>`);
+  });
+  (st.dots || []).forEach((d) => d.p.forEach(([x, z]) => (s += `<circle cx="${px(x)}" cy="${pz(z)}" r="2.3" fill="#1d5fa8"/>`)));
+  const nearPt = (P, x, z) => P.reduce((b, p) => ((p[0] - x) ** 2 + (p[1] - z) ** 2 < (b[0] - x) ** 2 + (b[1] - z) ** 2 ? p : b), P[0]);
+  (st.dots || []).forEach((d) => { if (d.t) labs.push(lead([nearPt(d.p, d.l[0], d.l[1])], d.l, '#1d5fa8') + `<text x="${px(d.l[0])}" y="${pz(d.l[1])}" font-size="11.5" fill="#1d5fa8" paint-order="stroke" stroke="#f7f4ec" stroke-width="3.5" text-anchor="${d.a || 'start'}">${d.t}</text>`); });
+  s += labs.join('');
+  (st.el || []).forEach(([z, t, x]) => (s += `<text x="${px(x)}" y="${pz(z) + 4}" font-size="10.5" fill="#1b2a35">▽ ${t}</text>`));
+  s += `</svg>`;
+  const rows = st.tabel.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td><b>${r[3]}</b></td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td class="${/^OK/.test(r[7]) ? 'ok' : /TIDAK/.test(r[7]) ? 'no' : ''}">${r[7]}</td></tr>`).join('');
+  return `<div class="r5svg">${s}</div><table class="r5t"><tr><th>Elemen</th><th>h (mm)</th><th>Mu (kNm/m)</th><th>Tulangan</th><th>φMn</th><th>Vu (kN/m)</th><th>φVc</th><th>Cek</th></tr>${rows}</table>
+  ${(st.catatan || []).length ? `<ul class="r5ul">${st.catatan.map((t) => `<li>${t}</li>`).join('')}</ul>` : ''}`;
+}
+// ---- bagian (mis. main dam + peralihan dalam satu komponen)
+function r5Parts(parts, id, fn) {
+  let p = parts.find((q) => q.id === R5.part[id]) || parts[0];
+  const seg = parts.map((q) => `<button data-part="${q.id}" class="${q.id === p.id ? 'on' : ''}">${q.nama}</button>`).join('');
+  return `<div class="r5row"><div class="r5seg">${seg}</div></div>` + fn(p.g, id + ':' + p.id);
+}
+// ---- Geotek generik (komponen selain DPT)
+function r5Tabs(T) {
+  return (T || []).map((t) => `<h4>${t.judul}</h4><table class="r5t"><tr>${t.head.map((h) => `<th>${h}</th>`).join('')}</tr>${t.rows.map((r) => `<tr>${r.map((v) => `<td class="${/^OK/.test(v) ? 'ok' : /TIDAK|KURANG/.test(v) ? 'no' : ''}">${v}</td>`).join('')}</tr>`).join('')}</table>`).join('');
+}
+function r5Warn(g) { return (g.peringatan || []).length ? `<div class="r5warn">${g.peringatan.map((t) => `<p>⚠ ${t}</p>`).join('')}</div>` : ''; }
+function r5GeoG(g, id) {
+  if (g.tipe === 'tabel') return r5Tabs(g.tabel);
+  const keys = Object.keys(g.cases); let key = R5.kg[id]; if (!g.cases[key]) key = keys[0];
+  const C = g.cases[key];
+  const kb = keys.map((k) => `<button data-kg="${k}" data-kgid="${id}" class="${k === key ? 'on' : ''}" title="${g.cases[k].nama}">${keys.length > 3 ? k : g.cases[k].nama.split(' (')[0]}</button>`).join('');
+  const chip = (it) => {
+    const [lab, v, lim] = it; const num = typeof v === 'number';
+    const ok = num && lim != null ? v >= lim * 0.97 : true;   // kurang sedikit (≤ 3 %) dianggap aman
+    const val = num ? f2(v) : v;
+    return `<span>${lab} <b class="${ok ? 'ok' : 'no'}">${val}</b></span>`;
+  };
+  const st = '';
+  const arm = (f) => (g.armFrom == null ? f2(f.x) : f2(Math.abs(g.armFrom - f.x)));
+  const rows = C.F.map((f) => `<tr class="${f.k}"><td>${f.n}</td><td>${f.k === 'reaksi' ? 'keluar (reaksi)' : f.k === 'berat' ? 'berat' : 'masuk (aksi)'}</td><td>${f.d[0] === 0 ? (f.d[1] < 0 ? '↓' : '↑') : (f.d[0] < 0 ? '←' : '→')}</td><td>${f1(f.F)}</td><td>${arm(f)}</td><td>${f2(f.z)}</td></tr>`).join('');
+  const tot = (C.tot || []).map((t) => `<tr class="tot"><td>${t[0]}</td><td colspan="5">${t[1]}</td></tr>`).join('');
+  return `<div class="r5row"><div class="r5seg">${kb}</div><span class="r5muted">${C.nama}${C.air ? ' · ' + C.air : ''}</span></div>
+  <div class="r5sf">${C.sf.map(chip).join('')}</div><div class="r5svg">${r5SvgG(g, C)}</div>
+  <p class="r5muted">Gaya per <b>1 m</b> tegak lurus bidang gambar${g.unit ? ' (' + g.unit + ')' : ''}, satuan kN/m. Panah merah = gaya masuk (aksi); hijau = gaya keluar (reaksi tanah dasar, gesekan, penopang); abu-abu = berat.</p>
+  <table class="r5t"><tr><th>Gaya</th><th>Jenis</th><th>Arah</th><th>Besar</th><th>${g.armLab || 'x (m)'}</th><th>z (m)</th></tr>${rows}${tot}</table>
+  ${r5Tabs(g.tabel)}`;
+}
+function r5SvgG(g, C) {
+  const [X0, X1, Zb, Zt] = g.view; const k = 720 / (X1 - X0);
+  const W = (X1 - X0) * k, H = (Zt - Zb) * k;
+  const px = (x) => ((x - X0) * k).toFixed(1), pz = (z) => ((Zt - z) * k).toFixed(1);
+  const pts = (P) => P.map(([x, z]) => `${px(x)},${pz(z)}`).join(' ');
+  let s = `<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" width="100%" style="max-height:62vh" font-family="Inter,system-ui,sans-serif">
+  <defs><marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>
+  <pattern id="hsg" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#8b949b" stroke-width="1"/></pattern></defs>
+  <rect x="0" y="0" width="${W}" height="${H}" fill="#f4efe2"/>`;
+  (g.soil || []).forEach((q) => { s += `<polygon points="${pts(q.p)}" fill="${q.f}"/>`; if (q.t) { const cx = q.p.reduce((a, p) => a + p[0], 0) / q.p.length, cz = Math.max(...q.p.map((p) => p[1])) - 0.45; s += `<text x="${px(cx)}" y="${pz(cz)}" font-size="10.5" fill="#5b4a2c" text-anchor="middle">${q.t}</text>`; } });
+  (C.water || []).forEach(([z, a, b, t]) => (s += `<line x1="${px(a)}" y1="${pz(z)}" x2="${px(b)}" y2="${pz(z)}" stroke="#1d5fa8" stroke-width="1.4" stroke-dasharray="6 3"/><text x="${px(b)}" y="${pz(z) - 4}" font-size="11" fill="#1d5fa8" text-anchor="end">${t}</text>`));
+  (g.prof || []).forEach((P) => (s += `<polygon points="${pts(P)}" fill="#c9ccce" stroke="#1b2a35" stroke-width="1.6"/><polygon points="${pts(P)}" fill="url(#hsg)" opacity=".55"/>`));
+  // distribusi tegangan / uplift di bawah dasar
+  (C.dist || []).forEach((d, i) => {
+    const vm = Math.max(...(C.dist || []).map((q) => Math.max(q.v0, q.v1)), 1), sc = 1.5 / vm, z0 = d.z + d.off;
+    s += `<polygon points="${px(d.x0)},${pz(z0)} ${px(d.x1)},${pz(z0)} ${px(d.x1)},${pz(z0 - d.v1 * sc)} ${px(d.x0)},${pz(z0 - d.v0 * sc)}" fill="${d.col}" fill-opacity=".18" stroke="${d.col}" stroke-width="1"/>
+    <text x="${Number(px(d.x0)) + 3}" y="${Number(pz(z0 - d.v0 * sc)) + 12}" font-size="10" fill="${d.col}">${d.lab} ${f1(d.v0)}</text><text x="${Number(px(d.x1)) - 3}" y="${Number(pz(z0 - d.v1 * sc)) + 12}" font-size="10" fill="${d.col}" text-anchor="end">${f1(d.v1)} ${d.u}</text>`;
+  });
+  const Fmax = Math.max(...C.F.map((f) => f.F)), L = (X1 - X0) * 0.2, sc = (F) => L * (0.25 + 0.75 * Math.sqrt(F / Fmax));
+  const col = { aksi: '#c0392b', reaksi: '#2e8b57', berat: '#4b5560' }; const placed = [];
+  C.F.forEach((f) => {
+    const l = sc(f.F), x2 = f.ax, z2 = f.az, x1 = x2 - f.d[0] * l, z1 = z2 - f.d[1] * l;
+    s += `<line x1="${px(x1)}" y1="${pz(z1)}" x2="${px(x2)}" y2="${pz(z2)}" stroke="${col[f.k]}" stroke-width="${f.k === 'berat' ? 2 : 2.6}" marker-end="url(#arg)"/>`;
+    let lx = Number(px(x1)), ly = Number(pz(z1)) + (f.d[0] !== 0 ? -5 : (f.d[1] < 0 ? -5 : 13));
+    const txt = `${f.n.replace(/ \(.*\)$/, '').replace('Berat ', 'W ')} ${f1(f.F)}`, w = txt.length * 5.6;
+    lx = Math.min(Math.max(lx, w / 2 + 2), W - w / 2 - 2); ly = Math.min(Math.max(ly, 12), H - 18);
+    for (let i = 0; i < 14 && placed.some((p) => Math.abs(p.x - lx) < (p.w + w) / 2 && Math.abs(p.y - ly) < 12); i++) ly += 12;
+    placed.push({ x: lx, y: ly, w });
+    s += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="10.5" fill="${col[f.k]}" text-anchor="middle" paint-order="stroke" stroke="#f4efe2" stroke-width="3">${txt}</text>`;
+  });
+  if (g.pivot) s += `<circle cx="${px(g.pivot[0])}" cy="${pz(g.pivot[1])}" r="4" fill="#7a1f1f"/>`;
+  s += `<line x1="${px(X0 + 0.3)}" y1="${pz(Zb + 0.4)}" x2="${px(X0 + 1.3)}" y2="${pz(Zb + 0.4)}" stroke="#1b2a35" stroke-width="2"/><text x="${px(X0 + 0.8)}" y="${pz(Zb + 0.4) - 5}" font-size="10" text-anchor="middle">1 m</text>
+  ${g.xlab ? `<text x="${W - 6}" y="${H - 8}" font-size="10.5" text-anchor="end" fill="#1b2a35">${g.xlab}</text>` : ''}</svg>`;
+  return s;
+}
+function r5Man(m) {
+  return `<ol class="r5ol">${m.tahap.map((t) => `<li><b>${t[0]}</b> – ${t[1]}</li>`).join('')}</ol><ul class="r5ul">${(m.catatan || []).map((t) => `<li>${t}</li>`).join('')}</ul>`;
+}
+function r5Setup() {
+  document.querySelectorAll('#r5Tabs button').forEach((b) => (b.onclick = () => (R5.tab === b.dataset.tab ? r5Hide() : r5Show(b.dataset.tab))));
+}
+
+// ------------------------------------------------------------ R5: lapisan tanah (BH-1, datar) + tutup potongan
+// Data: window.GS3_SOIL (data/soil.js). Dinding tepi blok tanah berlapis + penampang di bidang Potong (s tetap).
+const SOIL = { on: false, walls: null, caps: new Map(), cur: null };
+function soilMat(col) {
+  return new THREE.MeshStandardMaterial({ color: new THREE.Color(col), roughness: 1, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+}
+function soilBnd(n, bi) {
+  const D = window.GS3_SOIL; if (bi == null) return D.zbot;
+  const N = D.bnd.n, B = D.bnd.b[bi];
+  if (n <= N[0]) return B[0]; if (n >= N[N.length - 1]) return B[B.length - 1];
+  const k = Math.floor((n - N[0]) / (N[1] - N[0])), f = (n - N[k]) / (N[k + 1] - N[k]);
+  return B[k] + f * (B[k + 1] - B[k]);
+}
+function soilWalls() {
+  const D = window.GS3_SOIL, g = new THREE.Group(); g.name = 'lapisan_tanah';
+  D.layers.forEach((l, li) => {
+    const pos = [], prev = li ? D.layers[li - 1].bi : undefined;
+    const band = (n) => { const lo = Math.max(soilBnd(n, l.bi), D.zbot); const hi = li ? Math.max(soilBnd(n, prev), lo) : 999; return [lo, hi]; };
+    D.edges.forEach((e) => {
+      for (let i = 0; i + 1 < e.t.length; i++) {
+        const t1 = e.t[i], t2 = e.t[i + 1], n1 = e.axis === 's' ? t1 : e.v, n2 = e.axis === 's' ? t2 : e.v;
+        const [l1, u1] = band(n1), [l2, u2] = band(n2);
+        const h1 = Math.min(u1, e.z[i]), h2 = Math.min(u2, e.z[i + 1]);
+        if (h1 <= l1 && h2 <= l2) continue;
+        const P = (t, z) => (e.axis === 's' ? [e.v, z - 24, t] : [t, z - 24, e.v]);
+        const q = [P(t1, l1), P(t2, l2), P(t2, Math.max(h2, l2)), P(t1, Math.max(h1, l1))];
+        pos.push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]);
+      }
+    });
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, soilMat(l.col)); m.userData.comp = 'lapisan'; m.receiveShadow = true; g.add(m);
+  });
+  return g;
+}
+function soilShapeMesh(polys, col, s) {
+  const shapes = polys.map((p) => {
+    const sh = new THREE.Shape(p[0].map(([n, z]) => new THREE.Vector2(n, z - 24)));
+    p.slice(1).forEach((h) => sh.holes.push(new THREE.Path(h.map(([n, z]) => new THREE.Vector2(n, z - 24)))));
+    return sh;
+  });
+  const geo = new THREE.ShapeGeometry(shapes); geo.rotateY(-Math.PI / 2); geo.translate(s - 0.01, 0, 0);
+  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(col), roughness: 1, side: THREE.DoubleSide });
+  return new THREE.Mesh(geo, mat);
+}
+function soilCap(i) {
+  if (SOIL.caps.has(i)) return SOIL.caps.get(i);
+  const D = window.GS3_SOIL, sec = D.sec[i], s = D.s0 + i * D.ds, g = { soil: new THREE.Group(), solid: new THREE.Group() };
+  if (sec) {
+    D.layers.forEach((l) => { if (sec.L[l.id]) g.soil.add(soilShapeMesh(sec.L[l.id], l.col, s)); });
+    Object.entries(sec.S).forEach(([mat, P]) => g.solid.add(soilShapeMesh(P, D.solid[mat] || '#b9b8b3', s)));
+  }
+  mainScene.add(g.soil); mainScene.add(g.solid); g.soil.visible = g.solid.visible = false;
+  SOIL.caps.set(i, g); return g;
+}
+function soilUpdate() {
+  const D = window.GS3_SOIL; if (!D) return;
+  const potong = $('tgPotong').checked, s = parseFloat($('slPotong').value);
+  if (SOIL.cur) { SOIL.cur.soil.visible = SOIL.cur.solid.visible = false; SOIL.cur = null; }
+  if (potong) {
+    const i = Math.round((s - D.s0) / D.ds);
+    if (i >= 0 && i < D.sec.length) { const g = soilCap(i); g.solid.visible = true; g.soil.visible = SOIL.on; SOIL.cur = g; }
+  }
+  if (SOIL.walls) {
+    SOIL.walls.visible = SOIL.on;
+    SOIL.walls.children.forEach((m) => { m.material.clippingPlanes = potong ? [clipPlane] : []; m.material.needsUpdate = true; });
+  }
+  (objsByComp.terrain || []).forEach((m) => { if (m.userData.mat === 'skirt') m.visible = !SOIL.on; });
+  $('soilLeg').hidden = !SOIL.on;
+}
+function soilSetup() {
+  const D = window.GS3_SOIL; if (!D) return;
+  SOIL.walls = soilWalls(); SOIL.walls.visible = false; mainScene.add(SOIL.walls);
+  $('soilLeg').innerHTML = `<b>Lapisan tanah</b>` + D.layers.map((l) => `<div class="sl-row"><i style="background:${l.col}"></i><span>${l.nama}</span></div>`).join('');
+  $('tgLapisan').addEventListener('change', (e) => { SOIL.on = e.target.checked; soilUpdate(); });
+  $('tgPotong').addEventListener('change', () => setTimeout(soilUpdate, 0));
+  $('slPotong').addEventListener('input', () => setTimeout(soilUpdate, 0));
+  soilUpdate();
+}
+
 // ------------------------------------------------------------ mulai
 async function main() {
   setupRenderer();
   const data = await loadData();
   state.meta = data.meta; state.comps = data.komponen; state.comps.forEach((c) => (state.byId[c.id] = c));
   tex = makeTextures(); baseMaterials();
-  setupMainScene(); setupDetailScene(); buildList(); setupEvents(); resize();
+  setupMainScene(); setupDetailScene(); buildList(); setupEvents(); resize(); r5Setup();
   if (window.innerWidth < 900) HOME.pos.sub(HOME.target).multiplyScalar(1.9).add(HOME.target);
   mainCam.position.copy(HOME.pos); controls.target.copy(HOME.target);
   const gltf = await loadGLB(new GLTFLoader());
   buildModel(gltf);
+  soilSetup();
   $('loading').classList.add('done');
   requestAnimationFrame(frame);
   window.GS3 = { select, closeDetail, goHome, refit, state, objsByComp, mainCam, controls };
