@@ -2,6 +2,15 @@
 
 Web 3D interaktif untuk desain Groundsill GS3 Kali Opak – Oyo (revisi R5, 11 Desember 2026).
 
+## Update Geotek (20 Desember 2026)
+- **Lantai lindung t 1,50** dihitung sebagai satu pelat utuh yang monolit dengan kaki DPT kiri–kanan: SF uplift banjir Q25 **1,52**, normal **2,97** (min 1,2).
+- **Lantai hulu t 0,60** menerus dengan toe sayap: SF uplift banjir **1,22**, normal **1,72**.
+- Gaya angkat lantai diambil dari model rembesan 2D Bab 6 (koperan +16,50); air di atas lantai saat banjir mengikuti loncatan tenggelam (TW +29,55).
+- **Proteksi batu** dengan SF min 1,2: hulu Ø 0,45 (SF 1,32), hilir Ø 0,75 (V 3,76 m/s, SF 1,27); batu dan kerikil dipisah geotekstil.
+- Batas SF: DPT guling 2,0 statis / 1,5 gempa & MAT tinggi (SNI 8460:2017), geser 1,5; banjir + gempa main dam, subdam, peralihan 1,25 (KP-02); daya dukung 3,0 / 2,0; uplift 1,2.
+- Gambar gaya di tab Geotek: panah lebih pendek, label tidak menabrak garis panah; lantai lindung dan lantai hulu digambar setengah penampang lengkap dengan DPT / sayap dan tekanan dari tiap sisi.
+- Excel diperbarui: [`docs/GS3_Geotek_Stabilitas.xlsx`](docs/GS3_Geotek_Stabilitas.xlsx) (sheet baru *Lantai Uplift*, semua SF OK).
+
 ## Perubahan R5
 - DPT diganti satu **DPT kantilever tipe C** menyatu apron (kunci geser 1,00 × 3,00) sepanjang kolam olak sampai tembok balik.
 - **Puncak tebing +31,20** (MAB Q25 +29,70 + jagaan 1,50) untuk DPT, sayap, peralihan, koperan dan pelataran.

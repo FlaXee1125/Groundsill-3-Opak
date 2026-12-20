@@ -1124,7 +1124,8 @@ function r5Geo(g) {
   const kb = Object.entries(Z.cases).map(([k, v]) => `<button data-kasus="${k}" class="${R5.kasus === k ? 'on' : ''}" title="${v.nama}">${k}</button>`).join('');
   const ok = (v, lim) => `<b class="${v >= lim ? 'ok' : 'no'}">${f2(v)}</b>`;
   const fsb = R5.kasus === 'K4' || R5.kasus === 'K5' ? 2 : 3;
-  const sum = `<div class="r5sf"><span>SF guling ${ok(C.FSo, 1.5)}</span><span>SF geser ${ok(C.FSs, 1.5)}</span><span>SF daya dukung ${ok(C.FSb, fsb)}</span></div>`;
+  const fso = R5.kasus === 'K4' || R5.kasus === 'K5' ? 1.5 : 2.0;   // SNI 8460:2017: guling 2,0 statis, 1,5 gempa / MAT tinggi
+  const sum = `<div class="r5sf"><span>SF guling ${ok(C.FSo, fso)}</span><span>SF geser ${ok(C.FSs, 1.5)}</span><span>SF daya dukung ${ok(C.FSb, fsb)}</span></div>`;
   const rows = r5Forces(C).map((f) => `<tr class="${f.k}"><td>${f.n}</td><td>${f.k === 'reaksi' ? 'keluar (reaksi)' : f.k === 'berat' ? 'berat' : 'masuk (aksi)'}</td><td>${f.t === 'V' ? (f.d[1] < 0 ? '↓' : '↑') : (f.d[0] < 0 ? '← ke sungai' : '→ ke tebing')}</td><td>${f1(f.F)}</td><td>${f2(f.x - Z.xO)}</td><td>${f2(f.z)}</td></tr>`).join('');
   return `<div class="r5row"><div class="r5seg">${zb('apron')}${zb('riprap')}</div><div class="r5seg">${kb}</div><span class="r5muted">${C.nama} · zw +${f2(C.zw)} · zf +${f2(C.zf)}${C.kh ? ' · kh ' + C.kh.toFixed(3).replace('.', ',') : ''}</span></div>
   ${sum}<div class="r5svg">${r5Svg(Z, C)}</div>
@@ -1147,6 +1148,43 @@ function r5Forces(C) {
     } else out.push(f);
   });
   if (ib) out.push(ib); if (it) out.push(it);
+  return out;
+}
+// Penempatan label gaya: tidak boleh menabrak garis panah maupun label lain; garis struktur / muka air dihindari bila bisa
+function r5Place(arrows, W, H, segs) {
+  const A = arrows.map((a) => [a.x1, a.y1, a.x2, a.y2]), S = segs || [];
+  const cross = ([x1, y1, x2, y2], b) => {
+    const n = Math.max(2, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 3));
+    for (let i = 0; i <= n; i++) { const x = x1 + (x2 - x1) * i / n, y = y1 + (y2 - y1) * i / n; if (x > b[0] - 3 && x < b[1] + 3 && y > b[2] - 3 && y < b[3] + 3) return true; }
+    return false;
+  };
+  const placed = []; let out = '';
+  const box = (x, y, an, w) => [an === 'start' ? x : an === 'end' ? x - w : x - w / 2, an === 'start' ? x + w : an === 'end' ? x : x + w / 2, y - 9, y + 3];
+  const cost = (b) => {
+    if (b[0] < 2 || b[1] > W - 2 || b[2] < 2 || b[3] > H - 2) return 1e6;
+    const hard = A.filter((a) => cross(a, b)).length + placed.filter((q) => b[0] < q[1] + 3 && b[1] > q[0] - 3 && b[2] < q[3] + 2 && b[3] > q[2] - 2).length;
+    if (hard) return 1e4 * hard;
+    return S.filter((sg) => cross(sg, b)).length * 4;
+  };
+  const ord = arrows.filter((a) => a.dir === 'left' || a.dir === 'right').concat(arrows.filter((a) => a.dir === 'up' || a.dir === 'down'));
+  ord.forEach((a) => {
+    const w = a.txt.length * 5.7, g = 6, { x1, y1 } = a;
+    const base = a.dir === 'down' ? [[x1, y1 - g, 'middle'], [x1 + g, y1 + 9, 'start'], [x1 - g, y1 + 9, 'end'], [x1 + g, y1 - 2, 'start'], [x1 - g, y1 - 2, 'end']]
+      : a.dir === 'up' ? [[x1, y1 + g + 10, 'middle'], [x1 + g, y1 - 3, 'start'], [x1 - g, y1 - 3, 'end'], [x1 + g, y1 + 12, 'start'], [x1 - g, y1 + 12, 'end']]
+      : a.dir === 'left' ? [[x1 + g, y1 + 4, 'start'], [x1, y1 - g, 'middle'], [x1, y1 + g + 10, 'middle'], [a.x2 - g, y1 - g, 'end']]
+      : [[x1 - g, y1 + 4, 'end'], [x1, y1 - g, 'middle'], [x1, y1 + g + 10, 'middle'], [a.x2 + g, y1 - g, 'start']];
+    let best = null;
+    for (let k = 0; k < 25; k++) {
+      const dy = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 12;
+      base.forEach(([x, y, an], ci) => {
+        const b = box(x, y + dy, an, w), c = cost(b) + Math.ceil(k / 2) * 1.5 + ci * 0.6;
+        if (!best || c < best[4]) best = [x, y + dy, an, b, c];
+      });
+    }
+    if (best[4] >= 1e6) { const [x, y, an] = base[0], b0 = box(x, y, an, w); const xx = x + Math.max(0, 2 - b0[0]) - Math.max(0, b0[1] - (W - 2)), yy = Math.min(Math.max(y, 12), H - 4); best = [xx, yy, an, box(xx, yy, an, w)]; }
+    placed.push(best[3]);
+    out += `<text x="${best[0].toFixed(1)}" y="${best[1].toFixed(1)}" font-size="10.5" fill="${a.col}" text-anchor="${best[2]}" paint-order="stroke" stroke="#f4efe2" stroke-width="3">${a.txt}</text>`;
+  });
   return out;
 }
 function r5Svg(Z, C) {
@@ -1176,22 +1214,19 @@ function r5Svg(Z, C) {
   s += `<polygon points="${px(Z.xO)},${pz(Z.zB)} ${px(Z.xV)},${pz(Z.zB)} ${px(Z.xV)},${pz(Z.zB - C.qmin * qs)} ${px(Z.xO)},${pz(Z.zB - C.qmax * qs)}" fill="rgba(46,139,87,.22)" stroke="#2e8b57" stroke-width="1"/>
   <text x="${px(Z.xO) + 3}" y="${pz(Z.zB - C.qmax * qs) - 3}" font-size="10.5" fill="#1e6b3f">q maks ${f1(C.qmax)} kPa</text>
   <text x="${px(Z.xV) - 3}" y="${pz(Z.zB - C.qmin * qs) - 3}" font-size="10.5" fill="#1e6b3f" text-anchor="end">q min ${f1(C.qmin)} kPa</text>`;
-  const fs = r5Forces(C); const Fmax = Math.max(...fs.map((f) => f.F)); const sc = (F) => 0.55 + 3.0 * Math.sqrt(F / Fmax);
+  const fs = r5Forces(C); const Fmax = Math.max(...fs.map((f) => f.F)); const sc = (F) => 0.45 + 1.9 * Math.sqrt(F / Fmax);
   const col = { aksi: '#c0392b', reaksi: '#2e8b57', berat: '#4b5560' };
-  const placed = [];
+  const arrows = [];
   fs.forEach((f) => {
     const L_ = sc(f.F); let x2 = f.x, z2 = f.z, x1 = f.x - f.d[0] * L_, z1 = f.z - f.d[1] * L_;
     if (f.t === 'V' && f.d[1] > 0) { x1 = f.x; z1 = f.z - 0.0 - L_ - (f.n.startsWith('Reaksi') ? 2.0 : 0); x2 = f.x; z2 = f.z - (f.n.startsWith('Reaksi') ? 2.0 : 0); }
     if (f.n.startsWith('Gesekan')) { z1 = z2 = f.z - 0.35; }
     s += `<line x1="${px(x1)}" y1="${pz(z1)}" x2="${px(x2)}" y2="${pz(z2)}" stroke="${col[f.k]}" stroke-width="${f.k === 'berat' ? 2 : 2.6}" marker-end="url(#ar)"/>`;
-    // label dengan penghindaran tumpang tindih sederhana
-    let lx = Number(px(x1)), ly = Number(pz(z1)) + (f.t === 'H' ? -5 : (f.d[1] < 0 ? -5 : 13));
-    const txt = `${f.n.replace(/ \(.*\)$/, '').replace('Berat ', 'W ')} ${f1(f.F)}`;
-    const w = txt.length * 5.6; if (f.t === 'H' && f.d[0] < 0) lx -= 0;
-    for (let i = 0; i < 12 && placed.some((p) => Math.abs(p.x - lx) < (p.w + w) / 2 && Math.abs(p.y - ly) < 12); i++) ly += 12;
-    placed.push({ x: lx, y: ly, w });
-    s += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="10.5" fill="${col[f.k]}" text-anchor="middle" paint-order="stroke" stroke="#f4efe2" stroke-width="3">${txt}</text>`;
+    const dir = f.t === 'H' || f.n.startsWith('Gesekan') ? (x2 < x1 ? 'left' : 'right') : (z2 < z1 ? 'down' : 'up');
+    arrows.push({ x1: +px(x1), y1: +pz(z1), x2: +px(x2), y2: +pz(z2), dir, col: col[f.k], txt: `${f.n.replace(/ \(.*\)$/, '').replace('Berat ', 'W ')} ${f1(f.F)}` });
   });
+  const edges = Z.prof.map((q, i) => { const r = Z.prof[(i + 1) % Z.prof.length]; return [+px(q[0]), +pz(q[1]), +px(r[0]), +pz(r[1])]; });
+  s += r5Place(arrows, W, H, [[+px(0.5), +pz(C.zw), W, +pz(C.zw)]].concat(edges));
   // titik guling & skala 1 m
   s += `<circle cx="${px(Z.xO)}" cy="${pz(Z.zB)}" r="4" fill="#7a1f1f"/><text x="${px(Z.xO) - 6}" y="${pz(Z.zB) + 14}" font-size="10.5" fill="#7a1f1f" text-anchor="end">titik guling</text>
   <line x1="${px(X0 + 0.3)}" y1="${pz(Zb + 0.5)}" x2="${px(X0 + 1.3)}" y2="${pz(Zb + 0.5)}" stroke="#1b2a35" stroke-width="2"/><text x="${px(X0 + 0.8)}" y="${pz(Zb + 0.5) - 5}" font-size="10" text-anchor="middle">1 m</text>
@@ -1269,7 +1304,7 @@ function r5SvgG(g, C) {
   <defs><marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>
   <pattern id="hsg" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#8b949b" stroke-width="1"/></pattern></defs>
   <rect x="0" y="0" width="${W}" height="${H}" fill="#f4efe2"/>`;
-  (g.soil || []).forEach((q) => { s += `<polygon points="${pts(q.p)}" fill="${q.f}"/>`; if (q.t) { const cx = q.p.reduce((a, p) => a + p[0], 0) / q.p.length, cz = Math.max(...q.p.map((p) => p[1])) - 0.45; s += `<text x="${px(cx)}" y="${pz(cz)}" font-size="10.5" fill="#5b4a2c" text-anchor="middle">${q.t}</text>`; } });
+  (g.soil || []).forEach((q) => { s += `<polygon points="${pts(q.p)}" fill="${q.f}" stroke="${q.f}" stroke-width="1"/>`; if (q.t) { const cx = q.p.reduce((a, p) => a + p[0], 0) / q.p.length, cz = Math.max(...q.p.map((p) => p[1])) - 0.45; s += `<text x="${px(cx)}" y="${pz(cz)}" font-size="10.5" fill="#5b4a2c" text-anchor="middle">${q.t}</text>`; } });
   (C.water || []).forEach(([z, a, b, t]) => (s += `<line x1="${px(a)}" y1="${pz(z)}" x2="${px(b)}" y2="${pz(z)}" stroke="#1d5fa8" stroke-width="1.4" stroke-dasharray="6 3"/><text x="${px(b)}" y="${pz(z) - 4}" font-size="11" fill="#1d5fa8" text-anchor="end">${t}</text>`));
   (g.prof || []).forEach((P) => (s += `<polygon points="${pts(P)}" fill="#c9ccce" stroke="#1b2a35" stroke-width="1.6"/><polygon points="${pts(P)}" fill="url(#hsg)" opacity=".55"/>`));
   // distribusi tegangan / uplift di bawah dasar
@@ -1278,18 +1313,16 @@ function r5SvgG(g, C) {
     s += `<polygon points="${px(d.x0)},${pz(z0)} ${px(d.x1)},${pz(z0)} ${px(d.x1)},${pz(z0 - d.v1 * sc)} ${px(d.x0)},${pz(z0 - d.v0 * sc)}" fill="${d.col}" fill-opacity=".18" stroke="${d.col}" stroke-width="1"/>
     <text x="${Number(px(d.x0)) + 3}" y="${Number(pz(z0 - d.v0 * sc)) + 12}" font-size="10" fill="${d.col}">${d.lab} ${f1(d.v0)}</text><text x="${Number(px(d.x1)) - 3}" y="${Number(pz(z0 - d.v1 * sc)) + 12}" font-size="10" fill="${d.col}" text-anchor="end">${f1(d.v1)} ${d.u}</text>`;
   });
-  const Fmax = Math.max(...C.F.map((f) => f.F)), L = (X1 - X0) * 0.2, sc = (F) => L * (0.25 + 0.75 * Math.sqrt(F / Fmax));
-  const col = { aksi: '#c0392b', reaksi: '#2e8b57', berat: '#4b5560' }; const placed = [];
+  const Fmax = Math.max(...C.F.map((f) => f.F)), L = g.arrowL || (X1 - X0) * 0.12, sc = (F) => L * (0.3 + 0.7 * Math.sqrt(F / Fmax));
+  const col = { aksi: '#c0392b', reaksi: '#2e8b57', berat: '#4b5560' }; const arrows = [];
   C.F.forEach((f) => {
     const l = sc(f.F), x2 = f.ax, z2 = f.az, x1 = x2 - f.d[0] * l, z1 = z2 - f.d[1] * l;
     s += `<line x1="${px(x1)}" y1="${pz(z1)}" x2="${px(x2)}" y2="${pz(z2)}" stroke="${col[f.k]}" stroke-width="${f.k === 'berat' ? 2 : 2.6}" marker-end="url(#arg)"/>`;
-    let lx = Number(px(x1)), ly = Number(pz(z1)) + (f.d[0] !== 0 ? -5 : (f.d[1] < 0 ? -5 : 13));
-    const txt = `${f.n.replace(/ \(.*\)$/, '').replace('Berat ', 'W ')} ${f1(f.F)}`, w = txt.length * 5.6;
-    lx = Math.min(Math.max(lx, w / 2 + 2), W - w / 2 - 2); ly = Math.min(Math.max(ly, 12), H - 18);
-    for (let i = 0; i < 14 && placed.some((p) => Math.abs(p.x - lx) < (p.w + w) / 2 && Math.abs(p.y - ly) < 12); i++) ly += 12;
-    placed.push({ x: lx, y: ly, w });
-    s += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="10.5" fill="${col[f.k]}" text-anchor="middle" paint-order="stroke" stroke="#f4efe2" stroke-width="3">${txt}</text>`;
+    const dir = f.d[0] === 0 ? (f.d[1] < 0 ? 'down' : 'up') : (f.d[0] < 0 ? 'left' : 'right');
+    arrows.push({ x1: +px(x1), y1: +pz(z1), x2: +px(x2), y2: +pz(z2), dir, col: col[f.k], txt: `${f.lab || f.n.replace(/ \(.*\)$/, '').replace('Berat ', 'W ')} ${f1(f.F)}` });
   });
+  const edges = (g.prof || []).flatMap((P) => P.map((q, i) => { const r = P[(i + 1) % P.length]; return [+px(q[0]), +pz(q[1]), +px(r[0]), +pz(r[1])]; }));
+  s += r5Place(arrows, W, H, (C.water || []).map(([z, a, b]) => [+px(a), +pz(z), +px(b), +pz(z)]).concat(edges));
   if (g.pivot) s += `<circle cx="${px(g.pivot[0])}" cy="${pz(g.pivot[1])}" r="4" fill="#7a1f1f"/>`;
   s += `<line x1="${px(X0 + 0.3)}" y1="${pz(Zb + 0.4)}" x2="${px(X0 + 1.3)}" y2="${pz(Zb + 0.4)}" stroke="#1b2a35" stroke-width="2"/><text x="${px(X0 + 0.8)}" y="${pz(Zb + 0.4) - 5}" font-size="10" text-anchor="middle">1 m</text>
   ${g.xlab ? `<text x="${W - 6}" y="${H - 8}" font-size="10.5" text-anchor="end" fill="#1b2a35">${g.xlab}</text>` : ''}</svg>`;
